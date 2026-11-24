@@ -1,0 +1,8 @@
+# Omit data and validation artifacts from GPU image build context.
+data
+checkpoints
+artifacts
+external
+**/__pycache__
+*.zip
+.git
