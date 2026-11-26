@@ -1,0 +1,18 @@
+{
+  "kitti": "/mnt/c/Users/pdemik/Downloads/project249/data/kitti",
+  "openpcdet": "/mnt/c/Users/pdemik/Downloads/project249/external/OpenPCDet",
+  "output": "/mnt/c/Users/pdemik/Downloads/project249/artifacts/kitti",
+  "xgboost": false,
+  "detectors": {
+    "voxelnext": {
+      "config": "/mnt/c/Users/pdemik/Downloads/project249/configs/voxelnext_kitti_8gb.yaml",
+      "checkpoint": "/mnt/c/Users/pdemik/Downloads/project249/checkpoints/voxelnext.pth",
+      "provenance": "/mnt/c/Users/pdemik/Downloads/project249/checkpoints/voxelnext.provenance.json"
+    },
+    "pointpillars": {
+      "config": "/mnt/c/Users/pdemik/Downloads/project249/configs/pointpillars_kitti_8gb.yaml",
+      "checkpoint": "/mnt/c/Users/pdemik/Downloads/project249/checkpoints/pointpillars.pth",
+      "provenance": "/mnt/c/Users/pdemik/Downloads/project249/checkpoints/pointpillars.provenance.json"
+    }
+  }
+}
