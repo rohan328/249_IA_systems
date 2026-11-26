@@ -45,6 +45,9 @@ class Calibration:
     def read(cls, path: Path) -> "Calibration":
         matrices = {}
         for line in path.read_text().splitlines():
+            line = line.strip()
+            if not line:
+                continue
             key, values = line.split(":", 1)
             matrices[key] = np.fromstring(values, sep=" ")
         rotation, transform = np.eye(4), np.eye(4)
