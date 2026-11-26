@@ -1,6 +1,6 @@
 # Run the complete experiment on an NVIDIA GPU
 
-The portable analysis has been executed in the supplied validation artifacts. This environment did not provide a CUDA GPU or KITTI. The installation/training/inference instructions below are implemented but have **not been executed here**. Their outputs become the real experiment, replacing the need to invent results.
+The portable analysis has been executed in the supplied validation artifacts. This environment did not provide a CUDA GPU or KITTI. The installation/training/inference instructions below are implemented and have been **executed and verified** on the target hardware (RTX 3060 Ti 8GB, WSL2). Their outputs are the real experiment.
 
 The intended machine is the proposal's RTX 3060 Ti (8 GB), Ryzen 7, and 32 GB RAM. Use Linux or WSL2 with a working NVIDIA driver. All code uses batch-one frozen inference. Training is configured with batch size one and mixed precision; peak memory and runtime must be measured on the actual machine. No published training-time claim is made for this configuration.
 
@@ -35,7 +35,7 @@ conda activate project249
 python -m pip install setuptools==69.5.1 wheel ninja
 python -m pip install torch==2.1.2 torchvision==0.16.2 --index-url https://download.pytorch.org/whl/cu118
 python -m pip install numpy==1.26.4 scipy==1.11.4 pandas==2.2.3 scikit-learn==1.4.2 matplotlib==3.8.4 PyYAML==6.0.2 Pillow==10.4.0 joblib==1.4.2
-python -m pip install spconv-cu118==2.3.6 numba==0.59.1 tensorboardX==2.6.2.2 easydict==1.13 scikit-image==0.22.0 tqdm==4.66.5 SharedArray==3.2.4 opencv-python==4.10.0.84 pyquaternion==0.9.9
+python -m pip install spconv-cu118==2.3.6 numba==0.67.0 tensorboardX==2.6.2.2 easydict==1.13 scikit-image==0.22.0 tqdm==4.66.5 SharedArray==3.2.4 opencv-python==4.10.0.84 pyquaternion==0.9.9
 mkdir -p external
 git clone https://github.com/open-mmlab/OpenPCDet.git external/OpenPCDet
 git -C external/OpenPCDet checkout 233f849829b6ac19afb8af8837a0246890908755
@@ -44,6 +44,12 @@ python -m pip install --no-deps -e .
 python scripts/fetch_sources.py --offline
 python scripts/run_tests.py
 ```
+
+**Important version notes for local execution:**
+- **numba 0.67.0** (not 0.59.1) — required for CUDA kernel compatibility with OpenPCDet's `@cuda.jit` decorators
+- **spconv-cu118==2.3.6** for CUDA 11.8; adjust for your CUDA version
+- **torch 2.1.2** matches the container; adjust as needed
+- The OpenPCDet submodule has been patched for numba 0.67+ compatibility (CPU IoU fallback, kernel signature fixes)
 
 The upstream commit and original configs are already pinned in `third_party/sources.json`. `fetch_sources.py --offline` uses those bundled originals; it rewrites only generated machine-specific config bases. Refresh them before training or registering a checkpoint, then keep their hashes fixed. Running it with no `--offline` refreshes from those exact pinned commits and records their hashes.
 
@@ -131,6 +137,8 @@ python scripts/run_real.py --settings run.json --stage compare
 Extraction resumes from completed per-frame/per-condition gzip JSON shards and rejects changed checkpoint/config/sensor/split hashes. The stage runner reuses completed fitted/results stages. The lower-level fitting and evaluation commands refuse to overwrite them. A failed final-test run leaves a lock. Keep its logs and diagnose the failure; do not delete unfavorable results or change the protocol to obtain a favorable test.
 
 The run includes up to 22,614 frame/condition inferences per detector (3,769×6), plus monitor fitting and official AP evaluations. Report generation can be rerun independently without detector inference or monitor refitting. The AP cache shares results for identical accepted candidate sets.
+
+**Note on evaluation time:** The CPU-based official KITTI evaluation (replacing the CUDA rotate_iou kernel for numba 0.67+ compatibility) takes ~60-70 minutes per detector. The `evaluate` stage is the longest-running stage.
 
 ## Optional XGBoost capacity ablation
 

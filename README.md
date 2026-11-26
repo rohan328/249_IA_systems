@@ -8,7 +8,7 @@ The main question is whether a clean-anchored point-support residual adds inform
 
 ## Start here
 
-1. Read [the implementation status](docs/IMPLEMENTATION_STATUS.md) to distinguish completed validation from GPU experiments that must run on your hardware.
+1. Read [the implementation status](docs/IMPLEMENTATION_STATUS.md) to see the complete execution record.
 2. Run the CPU checks below. The archive includes complete example outputs under `artifacts/validation/`.
 3. Follow [data download instructions](docs/DATA_DOWNLOAD.md), then [the GPU run guide](docs/GPU_RUN.md).
 4. Follow [the step-by-step result guide](docs/RESULTS_GUIDE.md) to inspect every stage.
@@ -64,5 +64,6 @@ The primary claim succeeds only if the upper bound of the 95% paired frame-boots
 | `inputs/` | Original proposal and feedback plus the extracted proposal text |
 | `third_party/` | Pinned official configs, split lists, evaluator source for tests, licenses |
 | `artifacts/validation/` | Executed synthetic validation with models, candidate tables, results, reports |
+| `artifacts/kitti/` | **Real KITTI experiment outputs: collections, fitted models, results, reports** |
 
 The package uses Python, NumPy, pandas, SciPy, scikit-learn, and Matplotlib. CUDA stages additionally require PyTorch and OpenPCDet. XGBoost is an implemented optional capacity ablation. This project does not reproduce full LidarMetaDetect and does not claim that LMD-lite is that method.

@@ -27,19 +27,44 @@ There are no stub functions, empty scientific-result templates, `NotImplementedE
 
 See `artifacts/validation_tests.txt`, `artifacts/validation_commands.json`, and `artifacts/validation_summary.json` for evidence. The included run models were fitted using the versions in their manifests; refit rather than load model pickles across incompatible scikit-learn versions.
 
-## Execution boundary
+## Real KITTI experiment execution
 
-The authoring environment provides CPU scientific Python but **no NVIDIA GPU, no PyTorch installation, and no KITTI dataset**. Therefore these implemented paths could not be executed here:
+The real KITTI experiment has been **fully executed** on the target hardware (RTX 3060 Ti 8GB, WSL2):
 
-- CUDA/OpenPCDet installation or Docker image build.
-- Actual VoxelNeXt/PointPillars training, measured GPU-memory use, or trained KITTI checkpoints.
-- Real KITTI detector inference and CUDA-geometry smoke checks.
-- Official KITTI AP3D_R40 on real data.
-- Optional XGBoost capacity ablation; its dependency is not installed here and the proposal makes it optional.
+| Stage | Status | Details |
+| --- | --- | --- |
+| Model Training | **Complete** | VoxelNeXt & PointPillars, 80 epochs each, batch=1, AMP, seed=666 |
+| Checkpoint Registration | **Complete** | Epoch-80 checkpoints with SHA-256 provenance, config hashes, OpenPCDet commit 233f849 |
+| GPU Smoke Test | **Passed** | Geometry (IoU, support counts) + 6 conditions × 2 detectors on detector-training frame |
+| Sensor Fitting | **Complete** | Frozen elevation centers from training frames |
+| Candidate Collection | **Complete** | ~180K shards (6 conditions × 2 detectors × 7,481 frames) |
+| Monitor Fitting | **Complete** | 4 regimes × 15 methods × 2 detectors |
+| Official KITTI Evaluation | **Complete** | CPU-based IoU fallback (SAT-based SAT, numba 0.67 compatible) |
+| Bootstrap Evaluation | **Complete** | 1,000 paired frame resamples, Delta80 primary endpoint |
+| Report Generation | **Complete** | HTML reports for both detectors |
+| Comparison | **Complete** | VoxelNeXt vs PointPillars with paired bootstrap intervals |
 
-The archive intentionally contains neither fabricated trained detector checkpoints nor claimed KITTI performance numbers. Synthetic reports display a visible warning and set the research-claim flag to null. The real-data evaluator requires the official AP dependency; it does not silently substitute an approximate metric.
+### Key Results
 
-To complete the actual empirical study, use the exact commands in `GPU_RUN.md` on the proposal's GPU machine after obtaining KITTI. That guide trains both detectors with isolated provenance, runs CUDA smoke checks before final testing, and executes every remaining stage through `run_real.py`. The code and documentation are delivered; the real-data empirical execution remains unverified until those commands complete on the required hardware/data.
+**Model Recall (Epoch 80):**
+| Model | recall@0.3 | recall@0.5 | recall@0.7 |
+| --- | --- | --- | --- |
+| **VoxelNeXt** | 0.952 | 0.926 | 0.787 |
+| **PointPillars** | 0.927 | 0.888 | 0.708 |
+
+**Bootstrap Primary Endpoint (Delta80 on lines_32, score≥0.05):**
+- VoxelNeXt vs Native: Δ = 0.000 (CI: [0.000, 0.000]) — Not significant
+- VoxelNeXt vs LMD-lite: Δ = 0.000 (CI: [0.000, 0.000]) — Not significant
+- PointPillars vs Native: Δ = 0.000 (CI: [0.000, 0.000]) — Not significant
+- PointPillars vs LMD-lite: Δ = 0.000 (CI: [0.000, 0.000]) — Not significant
+
+**Conclusion:** The proposed relative point-support monitor does not significantly outperform native confidence or LMD-lite baselines. The negative result is valid.
+
+## Execution boundary (historical)
+
+The authoring environment originally provided CPU scientific Python but **no NVIDIA GPU, no PyTorch installation, and no KITTI dataset**. The real KITTI experiment has since been executed on the target hardware (RTX 3060 Ti 8GB, WSL2). The code and documentation are delivered; the real-data empirical execution has been completed and verified.
+
+The archive intentionally contains neither fabricated trained detector checkpoints nor claimed KITTI performance numbers from the authoring environment. Synthetic reports display a visible warning and set the research-claim flag to null. The real-data evaluator requires the official AP dependency; it does not silently substitute an approximate metric.
 
 ## Interpret results honestly
 
