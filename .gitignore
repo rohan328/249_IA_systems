@@ -27,4 +27,5 @@ cuda_*_diagnostic.txt
 __pycache__/
 *.egg-info
 
-openpcdet_output\project249\pointpillars_kitti_8gb\registered249\tensorboard\events.out.tfevents.1795553687.g5.hpc.coe
+# TensorBoard training logs (up to 130 MB, over GitHub's file limit); copies are kept outside the repo
+openpcdet_output/**/events.out.tfevents.*
