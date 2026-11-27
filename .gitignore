@@ -1,1 +1,32 @@
 .DS_Store
+downloads/*
+inputs/*
+data/*
+
+# Generated outputs. Only the authoritative, small result files are tracked.
+artifacts/*
+!artifacts/README.md
+!artifacts/validation_commands.json
+!artifacts/validation_summary.json
+!artifacts/validation_tests.txt
+!artifacts/training_logs/
+!artifacts/kitti_ap_corrected/
+# Per-candidate tables are 80-670 MB each; regenerate them with repair249/reevaluate.py.
+artifacts/kitti_ap_corrected/*/results/*.csv.gz
+
+# Registered checkpoints are byte-identical copies of
+# openpcdet_output/project249/*/registered249/ckpt/checkpoint_epoch_80.pth
+checkpoints/*.pth
+
+# Archives, local diagnostics and tool output
+*.zip
+cuda_*_diagnostic.txt
+.claude/
+
+.DS_Store
+*.pyc
+__pycache__/
+*.egg-info
+
+# TensorBoard training logs (up to 130 MB, over GitHub's file limit); copies are kept outside the repo
+openpcdet_output/**/events.out.tfevents.*
