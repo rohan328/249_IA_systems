@@ -1,0 +1,5 @@
+detector,baseline,score_min,condition,delta,delta_percentage_points,ci95_lower,ci95_upper,ci95_percentage_points,n_resamples,valid_resamples,seed,success
+voxelnext,native,0.05,lines_32,0.0,0.0,0.0,0.0,"[np.float64(0.0), np.float64(0.0)]",1000,1000,623154452,False
+voxelnext,lmd_lite,0.05,lines_32,0.0,0.0,0.0,0.0,"[np.float64(0.0), np.float64(0.0)]",1000,1000,623154452,False
+voxelnext,native,0.1,lines_32,0.00028153153153154253,0.028153153153154253,0.0,0.0008642943466624475,"[np.float64(0.0), np.float64(0.08642943466624475)]",1000,1000,3517302175,False
+voxelnext,lmd_lite,0.1,lines_32,0.0,0.0,0.0,0.0,"[np.float64(0.0), np.float64(0.0)]",1000,1000,3517302175,False

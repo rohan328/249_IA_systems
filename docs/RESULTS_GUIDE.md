@@ -63,6 +63,8 @@ Open `results/primary_endpoint.csv`. Use the two rows with `score_min=0.05`. The
 
 For example, a delta of -0.03 means 3 percentage points fewer incorrect accepted boxes at the same candidate coverage. An interval crossing zero does not meet the registered criterion, even if the point estimate is favorable. Both comparisons must pass. The 0.10 rows are the predeclared candidate-threshold sensitivity.
 
+**Check for a floor effect before interpreting a zero delta.** Compare each method's `risk80` with the oracle floor `max(0, (p − 0.2) / 0.8)`, where `p` is `error_prevalence`. If every method equals the floor, the endpoint cannot separate rankings and a [0, 0] interval is uninformative. This is the case on the real KITTI run (`artifacts/kitti_ap_corrected`), where `p` is 0.83–0.90. Use AURC, error AUROC and the exploratory low-coverage risk in `exploratory/` (from `scripts/exploratory_low_coverage.py`) to describe ranking differences. Label them exploratory.
+
 Start with VoxelNeXt. PointPillars is secondary. `comparison/comparison.md` scopes the conclusion across the two detectors without pooling their different candidate sets. Synthetic manifests set `primary_claim_supported` to null even if a fixture's computed interval happens to be favorable.
 
 ## 6. Ranking across conditions

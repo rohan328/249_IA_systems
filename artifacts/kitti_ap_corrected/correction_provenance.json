@@ -1,0 +1,9 @@
+{
+  "reason": "Repair incorrect CPU overlap implementation in 92c0c8f",
+  "original_artifacts": "/mnt/c/Users/pdemik/Downloads/project249/artifacts/kitti",
+  "settings": "run.json",
+  "evaluator_sha256": "d9260a41f68083d685fc43fecac1c417b14a1bc53df4915a46b2924f3a6a3c64",
+  "rotate_iou_sha256": "808a18001929de1144cfc4763e7fab029a5dc85d5ce93004b269657662a9ef1d",
+  "detectors_retrained": false,
+  "monitors_refitted": false
+}

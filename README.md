@@ -9,7 +9,7 @@ The main question is whether a clean-anchored point-support residual adds inform
 ## Start here
 
 1. Read [the implementation status](docs/IMPLEMENTATION_STATUS.md) to see the complete execution record.
-2. Run the CPU checks below. The archive includes complete example outputs under `artifacts/validation/`.
+2. Run the CPU checks below. The demo writes complete synthetic example outputs to `artifacts/my_validation/`.
 3. Follow [data download instructions](docs/DATA_DOWNLOAD.md), then [the GPU run guide](docs/GPU_RUN.md).
 4. Follow [the step-by-step result guide](docs/RESULTS_GUIDE.md) to inspect every stage.
 5. Read [the scientific protocol](docs/PROTOCOL.md) and [proposal/feedback traceability](docs/REQUIREMENTS_TRACEABILITY.md).
@@ -51,6 +51,8 @@ At score >= 0.05 and 80% fixed-candidate coverage on simulated 32-line KITTI inp
 
 The primary claim succeeds only if the upper bound of the 95% paired frame-bootstrap confidence interval is below zero against **both native confidence and LMD-lite**, using 1,000 resamples. VoxelNeXt determines the main conclusion. PointPillars tests whether the finding also appears in the historical detector. Threshold-frozen operational results, official KITTI AP3D_R40, false negatives, calibration, other corruptions, and all ablations are reported separately.
 
+**Outcome on KITTI:** the criterion was not met for either detector (Δ = 0, CI [0, 0]). On KITTI this endpoint cannot separate methods: 83–90% of score ≥ 0.05 candidates are incorrect, so every method reaches the oracle risk floor at 80% coverage. See [the implementation status](docs/IMPLEMENTATION_STATUS.md) for the secondary metrics and the exploratory low-coverage analysis.
+
 ## Main components
 
 | Path | Purpose |
@@ -63,7 +65,13 @@ The primary claim succeeds only if the upper bound of the 95% paired frame-boots
 | `docs/` | Setup, design, results, reproducibility, limitations, and traceability guides |
 | `inputs/` | Original proposal and feedback plus the extracted proposal text |
 | `third_party/` | Pinned official configs, split lists, evaluator source for tests, licenses |
-| `artifacts/validation/` | Executed synthetic validation with models, candidate tables, results, reports |
-| `artifacts/kitti/` | **Real KITTI experiment outputs: collections, fitted models, results, reports** |
+| `artifacts/kitti_ap_corrected/` | **Authoritative real KITTI results**: tables, reports, figures, official AP files, the backbone comparison and the `exploratory/` low-coverage analysis. The per-candidate `*.csv.gz` tables (80–670 MB each) are not tracked; `repair249/reevaluate.py` regenerates them |
+| `artifacts/training_logs/` | Full 80-epoch OpenPCDet training logs for both detectors |
+| `artifacts/validation_*` | Recorded results of the CPU test suite |
+| `openpcdet_output/` | Training checkpoints. `checkpoint_epoch_80.pth` is the registered checkpoint; copy it to `checkpoints/<detector>.pth` |
+| `repair249/` | Diagnosis and scripts for the evaluator repair |
+| `third_party/openpcdet_project249.bundle` | The project's OpenPCDet commits (see [GPU_RUN.md](docs/GPU_RUN.md)) |
+
+Not in git, regenerated or kept locally: `artifacts/kitti/` (the first real run, whose AP values are **invalid** because of the broken evaluator overlap code; its collections and fitted monitors feed the corrected run), `artifacts/my_validation/` and `artifacts/validation/` (synthetic demo outputs), and the KITTI data itself.
 
 The package uses Python, NumPy, pandas, SciPy, scikit-learn, and Matplotlib. CUDA stages additionally require PyTorch and OpenPCDet. XGBoost is an implemented optional capacity ablation. This project does not reproduce full LidarMetaDetect and does not claim that LMD-lite is that method.

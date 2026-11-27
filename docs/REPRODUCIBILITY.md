@@ -2,6 +2,10 @@
 
 Use the committed split lists and pinned upstream sources. Rebuilding a generated configuration on a new machine changes its absolute base-file path, so refresh configuration **before** training or checkpoint registration. The registered config hash must then remain fixed.
 
+## OpenPCDet source
+
+The exact OpenPCDet commits used by this project ship in `third_party/openpcdet_project249.bundle`; [GPU_RUN.md](GPU_RUN.md) gives the restore commands and what each commit does. Re-collect at `84534c9`, the commit the checkpoints record. Evaluate at the `project249` branch tip, which restores the official evaluator.
+
 ## Seeds and determinism
 
 | Operation | Seed / rule |

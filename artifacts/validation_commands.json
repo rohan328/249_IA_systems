@@ -1,0 +1,218 @@
+{
+  "checks": [
+    {
+      "command": [
+        "python",
+        "scripts/run_tests.py"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "python",
+        "-m",
+        "compileall",
+        "-q",
+        "src",
+        "scripts",
+        "tests"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "python",
+        "scripts/configure_run.py",
+        "--help"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "python",
+        "scripts/download_kitti.py",
+        "--help"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "python",
+        "scripts/fetch_sources.py",
+        "--help"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "python",
+        "scripts/gpu_smoke.py",
+        "--help"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "python",
+        "scripts/prepare_detector_data.py",
+        "--help"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "python",
+        "scripts/register_checkpoint.py",
+        "--help"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "python",
+        "scripts/run_demo.py",
+        "--help"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "python",
+        "scripts/run_real.py",
+        "--help"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "python",
+        "scripts/train_detectors.py",
+        "--help"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "python",
+        "scripts/package_project.py",
+        "--help"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "python",
+        "-m",
+        "sparse_trust",
+        "demo",
+        "--help"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "python",
+        "-m",
+        "sparse_trust",
+        "split",
+        "--help"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "python",
+        "-m",
+        "sparse_trust",
+        "validate-data",
+        "--help"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "python",
+        "-m",
+        "sparse_trust",
+        "fit-sensor",
+        "--help"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "python",
+        "-m",
+        "sparse_trust",
+        "collect",
+        "--help"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "python",
+        "-m",
+        "sparse_trust",
+        "fit",
+        "--help"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "python",
+        "-m",
+        "sparse_trust",
+        "evaluate",
+        "--help"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "python",
+        "-m",
+        "sparse_trust",
+        "report",
+        "--help"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "python",
+        "-m",
+        "sparse_trust",
+        "compare",
+        "--help"
+      ],
+      "returncode": 0
+    }
+  ],
+  "gpu_available": false,
+  "torch_installed": false,
+  "kitti_available": false,
+  "additional_verified_actions": [
+    {
+      "command": [
+        "python",
+        "-m",
+        "pip",
+        "install",
+        "--no-build-isolation",
+        "--no-deps",
+        "-e",
+        "."
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "sparse-trust",
+        "--help"
+      ],
+      "returncode": 0
+    }
+  ]
+}

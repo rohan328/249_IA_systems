@@ -1,0 +1,4 @@
+{
+  "data_kind": "KITTI",
+  "conclusion": "Registered criterion met for VoxelNeXt: False; PointPillars: False. The main conclusion follows VoxelNeXt. These two detectors do not establish universal generalization."
+}

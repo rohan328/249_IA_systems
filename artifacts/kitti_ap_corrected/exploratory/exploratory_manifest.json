@@ -1,0 +1,30 @@
+{
+  "created_utc": "2026-11-27T09:43:16.696009+00:00",
+  "python": "3.10.22",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "packages": {
+    "numpy": "2.2.6",
+    "pandas": "2.3.3",
+    "scipy": "1.15.3",
+    "scikit-learn": "1.7.2",
+    "matplotlib": "3.10.9",
+    "torch": "2.14.1+cu126",
+    "spconv-cu118": "not installed",
+    "numba": "0.61.2"
+  },
+  "status": "exploratory_not_registered",
+  "regime": "clean",
+  "coverages": [
+    0.05,
+    0.1,
+    0.15,
+    0.2,
+    "correct_fraction"
+  ],
+  "bootstrap_resamples": 1000,
+  "seed": 249,
+  "inputs": {
+    "voxelnext": "91760bdda9b970863f22b76469064772f2126eb3a221a9d96b1e1526b1aa788f",
+    "pointpillars": "4cc045f1bf195831b7f05e0a9710a29319b53b6bd18de83cea66b3e15104e471"
+  }
+}
