@@ -1,0 +1,9 @@
+# Portable CPU analysis dependencies. CUDA/OpenPCDet use the separate GPU setup guide.
+numpy>=1.24,<3
+pandas>=2,<4
+scipy>=1.10,<2
+scikit-learn>=1.3,<2
+matplotlib>=3.7,<4
+PyYAML>=6,<7
+Pillow>=9
+joblib>=1.3

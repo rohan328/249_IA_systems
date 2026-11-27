@@ -1,0 +1,63 @@
+{
+  "status": "passed_cpu_software_validation",
+  "data_kind": "SYNTHETIC",
+  "unit_integration_tests": 45,
+  "unit_integration_failures": 0,
+  "command_checks": 21,
+  "command_check_failures": 0,
+  "editable_package_install": "passed",
+  "installed_cli": "passed",
+  "detectors": {
+    "voxelnext": {
+      "fixture_frames": 96,
+      "candidate_rows": 4182,
+      "conditions": 6,
+      "training_regimes": 4,
+      "methods": 15,
+      "native_score_subsets": 2,
+      "metric_rows": 720,
+      "bootstrap_resamples_per_comparison": 1000,
+      "reports_generated": true,
+      "standalone_figures": 3
+    },
+    "pointpillars": {
+      "fixture_frames": 96,
+      "candidate_rows": 4166,
+      "conditions": 6,
+      "training_regimes": 4,
+      "methods": 15,
+      "native_score_subsets": 2,
+      "metric_rows": 720,
+      "bootstrap_resamples_per_comparison": 1000,
+      "reports_generated": true,
+      "standalone_figures": 3
+    }
+  },
+  "versions": {
+    "numpy": "2.3.5",
+    "pandas": "2.2.3",
+    "scipy": "1.17.0",
+    "sklearn": "1.8.0",
+    "matplotlib": "3.10.8"
+  },
+  "real_gpu_training_inference_and_kitti_ap_executed": false,
+  "optional_xgboost_executed": false,
+  "full_pipeline_command": [
+    "python",
+    "-m",
+    "sparse_trust",
+    "demo",
+    "--output",
+    "/tmp/project249_validation_final",
+    "--frames",
+    "96",
+    "--bootstrap",
+    "1000"
+  ],
+  "full_pipeline_environment": {
+    "PYTHONPATH": "src",
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1"
+  },
+  "note": "Complete fixtures were copied into artifacts/validation; report/manifest schema regeneration added actual test-frame metadata without rerunning statistical selection."
+}

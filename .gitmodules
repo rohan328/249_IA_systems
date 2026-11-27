@@ -1,0 +1,4 @@
+[submodule "external/OpenPCDet"]
+	path = external/OpenPCDet
+	url = https://github.com/open-mmlab/OpenPCDet.git
+	branch = project249

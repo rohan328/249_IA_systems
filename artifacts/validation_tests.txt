@@ -1,0 +1,52 @@
+Downloaded fixture.zip
+Downloaded fixture.zip
+test_bundled_upstream_hashes (test_data_corruption.DataTests.test_bundled_upstream_hashes) ... ok
+test_dropout_determinism_and_empirical_retention (test_data_corruption.DataTests.test_dropout_determinism_and_empirical_retention) ... ok
+test_features_no_ground_truth_and_zero_points (test_data_corruption.DataTests.test_features_no_ground_truth_and_zero_points) ... ok
+test_json_is_standards_compliant (test_data_corruption.DataTests.test_json_is_standards_compliant) ... ok
+test_kitti_camera_bottom_to_lidar_center (test_data_corruption.DataTests.test_kitti_camera_bottom_to_lidar_center) ... ok
+test_line_reduction_and_nested_kept_centers (test_data_corruption.DataTests.test_line_reduction_and_nested_kept_centers) ... ok
+test_stable_seed_changes_by_condition (test_data_corruption.DataTests.test_stable_seed_changes_by_condition) ... ok
+test_standard_partitions_deterministic_disjoint_and_immutable (test_data_corruption.DataTests.test_standard_partitions_deterministic_disjoint_and_immutable) ... ok
+test_consistent_http_partial_content_resumes (test_download.DownloadTests.test_consistent_http_partial_content_resumes) ... ok
+test_server_ignoring_range_restarts_instead_of_appending (test_download.DownloadTests.test_server_ignoring_range_restarts_instead_of_appending) ... ok
+test_empty_points_and_boxes (test_geometry.GeometryTests.test_empty_points_and_boxes) ... ok
+test_identical_box_has_unit_iou (test_geometry.GeometryTests.test_identical_box_has_unit_iou) ... ok
+test_no_overlap_and_degenerate_dimensions (test_geometry.GeometryTests.test_no_overlap_and_degenerate_dimensions) ... ok
+test_perpendicular_boxes (test_geometry.GeometryTests.test_perpendicular_boxes) ... ok
+test_rotated_support_and_small_chunks (test_geometry.GeometryTests.test_rotated_support_and_small_chunks) ... ok
+test_symmetry_and_yaw_periodicity (test_geometry.GeometryTests.test_symmetry_and_yaw_periodicity) ... ok
+test_translated_axis_aligned_closed_form (test_geometry.GeometryTests.test_translated_axis_aligned_closed_form) ... ok
+test_vertical_intersection (test_geometry.GeometryTests.test_vertical_intersection) ... ok
+test_actual_wrapper_with_upstream_function (test_matching.MatchingTests.test_actual_wrapper_with_upstream_function) ... ok
+test_differential_upstream_eligibility_randomized (test_matching.MatchingTests.test_differential_upstream_eligibility_randomized) ... ok
+test_dontcare_is_not_3d_suppression (test_matching.MatchingTests.test_dontcare_is_not_3d_suppression) ... ok
+test_duplicate_detection_is_false_positive (test_matching.MatchingTests.test_duplicate_detection_is_false_positive) ... ok
+test_empty_predictions_preserve_ground_truth (test_matching.MatchingTests.test_empty_predictions_preserve_ground_truth) ... ok
+test_ignored_van_and_difficult_car (test_matching.MatchingTests.test_ignored_van_and_difficult_car) ... ok
+test_prediction_height_boundary (test_matching.MatchingTests.test_prediction_height_boundary) ... ok
+test_valid_gt_priority (test_matching.MatchingTests.test_valid_gt_priority) ... ok
+test_aurc_matches_exhaustive_tie_permutations (test_metrics.MetricTests.test_aurc_matches_exhaustive_tie_permutations) ... ok
+test_boundary_tie_is_label_order_independent (test_metrics.MetricTests.test_boundary_tie_is_label_order_independent) ... ok
+test_calibration_known_answers_and_single_class (test_metrics.MetricTests.test_calibration_known_answers_and_single_class) ... ok
+test_cluster_bootstrap_matches_explicit_frame_replication (test_metrics.MetricTests.test_cluster_bootstrap_matches_explicit_frame_replication) ... ok
+test_frozen_threshold_accepts_boundary_ties (test_metrics.MetricTests.test_frozen_threshold_accepts_boundary_ties) ... ok
+test_invalid_coverage_rejected (test_metrics.MetricTests.test_invalid_coverage_rejected) ... ok
+test_known_coverage_risk (test_metrics.MetricTests.test_known_coverage_risk) ... ok
+test_temperature_and_positive_platt_preserve_order (test_metrics.MetricTests.test_temperature_and_positive_platt_preserve_order) ... ok
+test_all_required_runs_and_bootstraps_completed (test_workflow.WorkflowTests.test_all_required_runs_and_bootstraps_completed) ... ok
+test_archive_extraction_checks_crc_and_traversal (test_workflow.WorkflowTests.test_archive_extraction_checks_crc_and_traversal) ... ok
+test_complete_feature_export_covers_every_partition (test_workflow.WorkflowTests.test_complete_feature_export_covers_every_partition) ... ok
+test_empty_candidate_frames_are_in_registry (test_workflow.WorkflowTests.test_empty_candidate_frames_are_in_registry) ... ok
+test_expected_support_fitted_on_clean_correct_training_only (test_workflow.WorkflowTests.test_expected_support_fitted_on_clean_correct_training_only) ... ok
+test_final_test_output_cannot_be_overwritten (test_workflow.WorkflowTests.test_final_test_output_cannot_be_overwritten) ... ok
+test_fit_rejects_test_frames (test_workflow.WorkflowTests.test_fit_rejects_test_frames) ... ok
+test_inference_does_not_require_ground_truth_or_condition (test_workflow.WorkflowTests.test_inference_does_not_require_ground_truth_or_condition) ... ok
+test_monotone_calibration_ranking_invariance (test_workflow.WorkflowTests.test_monotone_calibration_ranking_invariance) ... ok
+test_selected_candidates_identical_for_all_methods (test_workflow.WorkflowTests.test_selected_candidates_identical_for_all_methods) ... ok
+test_synthetic_ap_never_misrepresented (test_workflow.WorkflowTests.test_synthetic_ap_never_misrepresented) ... ok
+
+----------------------------------------------------------------------
+Ran 45 tests in 1.428s
+
+OK

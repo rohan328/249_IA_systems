@@ -1,0 +1,19 @@
+{
+  "created_utc": "2026-11-26T21:18:58.572667+00:00",
+  "python": "3.10.22",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "packages": {
+    "numpy": "2.2.6",
+    "pandas": "2.3.3",
+    "scipy": "1.15.3",
+    "scikit-learn": "1.7.2",
+    "matplotlib": "3.10.9",
+    "torch": "2.14.1+cu126",
+    "spconv-cu118": "not installed",
+    "numba": "0.61.2"
+  },
+  "models_sha256": "9978f3d03e7e54c1a635c45b48100f0955ea871de0379e2a74476bc009727dcd",
+  "data_kind": "KITTI",
+  "collection_sha256": "96f9189ba42890b579d8f686bfacc176e951f3cef720a38adfe46a35a85204e2",
+  "status": "started"
+}

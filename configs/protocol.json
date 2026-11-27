@@ -1,0 +1,55 @@
+{
+  "project": 249,
+  "primary_detector": "voxelnext",
+  "secondary_detector": "pointpillars",
+  "class": "Car",
+  "iou3d_correct": 0.7,
+  "master_score_min": 0.01,
+  "candidate_score_min": [
+    0.05,
+    0.1
+  ],
+  "coverage": [
+    0.6,
+    0.8,
+    0.9
+  ],
+  "primary_coverage": 0.8,
+  "primary_condition": "lines_32",
+  "primary_regime": "clean",
+  "bootstrap_resamples": 1000,
+  "confidence_interval": [
+    0.025,
+    0.975
+  ],
+  "seed": 249,
+  "detector_upstream_seed": 666,
+  "monitor_splits": {
+    "train": 1884,
+    "calibration": 942,
+    "test": 943
+  },
+  "calibration_bins": 15,
+  "dropout_retention": [
+    0.75,
+    0.5,
+    0.25
+  ],
+  "line_centers": 64,
+  "retained_line_strides": [
+    2,
+    4
+  ],
+  "conditions": [
+    "clean",
+    "dropout_075",
+    "dropout_050",
+    "dropout_025",
+    "lines_32",
+    "lines_16"
+  ],
+  "claim_baselines": [
+    "native",
+    "lmd_lite"
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "openpcdet_commit": "233f849829b6ac19afb8af8837a0246890908755",
+  "voxelnext_config_commit": "b5b7d393cd1d0ecbbaeaca365b453b488791035d",
+  "sources": [
+    {
+      "filename": "voxelnext_kitti.original.yaml",
+      "url": "https://raw.githubusercontent.com/dvlab-research/VoxelNeXt/b5b7d393cd1d0ecbbaeaca365b453b488791035d/tools/cfgs/kitti_models/voxelnext.yaml",
+      "sha256": "37a37d9371a7d52b16d2ea4d373f08ad86da596e468b3d104447f0069c266867"
+    },
+    {
+      "filename": "pointpillar.original.yaml",
+      "url": "https://raw.githubusercontent.com/open-mmlab/OpenPCDet/233f849829b6ac19afb8af8837a0246890908755/tools/cfgs/kitti_models/pointpillar.yaml",
+      "sha256": "170a9ffe76cfd8509d1044cfbcf1cbd44c5d320fda81bf0089a8d5efaf1c91c8"
+    },
+    {
+      "filename": "kitti_dataset.original.yaml",
+      "url": "https://raw.githubusercontent.com/open-mmlab/OpenPCDet/233f849829b6ac19afb8af8837a0246890908755/tools/cfgs/dataset_configs/kitti_dataset.yaml",
+      "sha256": "a6c44a7b0f15b94e135946cecbd8b5541906a69d37811705e9884a411e7b1797"
+    },
+    {
+      "filename": "kitti_train.txt",
+      "url": "https://raw.githubusercontent.com/open-mmlab/OpenPCDet/233f849829b6ac19afb8af8837a0246890908755/data/kitti/ImageSets/train.txt",
+      "sha256": "b6417a1d9b18c8fdb085128e633d28ff321b7674a6d1b3841b8f43d865b281cb"
+    },
+    {
+      "filename": "kitti_val.txt",
+      "url": "https://raw.githubusercontent.com/open-mmlab/OpenPCDet/233f849829b6ac19afb8af8837a0246890908755/data/kitti/ImageSets/val.txt",
+      "sha256": "657ac4bcc1e156e5b106a4ca18e1f88e012787ea1d2b5d0adeea97fee903fa86"
+    },
+    {
+      "filename": "openpcdet_clean_data_source.py",
+      "url": "https://raw.githubusercontent.com/open-mmlab/OpenPCDet/233f849829b6ac19afb8af8837a0246890908755/pcdet/datasets/kitti/kitti_object_eval_python/eval.py",
+      "sha256": "d9260a41f68083d685fc43fecac1c417b14a1bc53df4915a46b2924f3a6a3c64"
+    },
+    {
+      "filename": "OpenPCDet_LICENSE",
+      "url": "https://raw.githubusercontent.com/open-mmlab/OpenPCDet/233f849829b6ac19afb8af8837a0246890908755/LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "filename": "VoxelNeXt_LICENSE",
+      "url": "https://raw.githubusercontent.com/dvlab-research/VoxelNeXt/b5b7d393cd1d0ecbbaeaca365b453b488791035d/LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    }
+  ]
+}
