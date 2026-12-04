@@ -110,6 +110,9 @@ body.rec { cursor: none; }
 #chapters button.on { border-color: var(--kept); color: var(--kept); }
 [hidden] { display: none !important; }
 /* Extended cut: test-set stat panel, LMD-lite comparison, scoreboard */
+.card .monrows { display: grid; gap: calc(var(--u) * .9); max-height: 0; opacity: 0; overflow: hidden; margin-top: calc(var(--u) * -.9);
+  transition: max-height .7s ease, opacity .45s ease .2s, margin-top .7s ease; }
+.card .monrows.open { max-height: calc(var(--u) * 9); opacity: 1; margin-top: 0; }
 .card .mon { font: 600 calc(var(--u) * 1.0) var(--mono); color: var(--kept); }
 .panel { position: absolute; background: var(--panel); border: 1px solid var(--line); border-radius: calc(var(--u) * .5);
   padding: calc(var(--u) * 1.3); backdrop-filter: blur(6px); display: grid; gap: calc(var(--u) * .7); align-content: start; }
@@ -131,7 +134,7 @@ body.rec { cursor: none; }
 .board .k { color: var(--kept); font-weight: 600; }
 .board .d { color: var(--drop); font-weight: 600; }
 .board .sub { color: var(--muted); font-size: calc(var(--u) * .8); }
-@media (prefers-reduced-motion: reduce) { .fade { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .fade, .card .monrows { transition: none; } }
 </style>
 
 <div id="stage">
@@ -143,13 +146,15 @@ body.rec { cursor: none; }
       <h3><span id="carName">Car A</span><span id="carDist">12.8 m away</span></h3>
       <div class="row">Points in box <b id="carPts">1,069</b></div>
       <div class="row">Detector confidence <b id="carScore">0.92</b></div>
-      <div class="row" id="rowMon" hidden>Monitor <b id="carMon" class="mon">clean “normal”</b></div>
-      <div class="row" id="rowQ" hidden>Monitor trust q <b id="carQ">0.005</b></div>
-      <div class="row" id="rowRank" hidden>Rank of 9,843 boxes <b id="carRank">1,078</b></div>
       <div class="gauge fade off" id="gaugeWrap">
         <div class="k">Relative point support s <b id="carS">+0.27</b></div>
         <svg viewBox="0 0 300 74" id="gauge" aria-label="Relative support gauge"></svg>
         <div class="k" id="expectLine">A real car here should have ≈ 810 points</div>
+      </div>
+      <div class="monrows" id="monRows">
+        <div class="row">Monitor <b id="carMon" class="mon">clean “normal”</b></div>
+        <div class="row">Monitor trust q <b id="carQ">0.005</b></div>
+        <div class="row">Rank of 9,843 boxes <b id="carRank">1,078</b></div>
       </div>
       <div class="verdict fade off" id="verdict">DROPPED</div>
     </div>
@@ -454,7 +459,7 @@ body.rec { cursor: none; }
   function makeBox(b, color, opacity, faces) {
     const [x, y, z, l, w, h, yaw] = b;
     const grp = new THREE.Group();
-    const geo = new THREE.BoxGeometry(l, h, w);
+    const geo = new THREE.BoxGeometry(1, 1, 1); // unit box, sized by scale so poses can morph
     const edge = new THREE.LineSegments(new THREE.EdgesGeometry(geo),
       new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthWrite: false }));
     grp.add(edge);
@@ -463,8 +468,16 @@ body.rec { cursor: none; }
       grp.add(f); grp.userData.face = f;
     }
     grp.userData.edge = edge;
-    grp.position.copy(L(x, y, z)); grp.rotation.y = yaw;
+    grp.position.copy(L(x, y, z)); grp.rotation.y = yaw; grp.scale.set(l, h, w);
     return grp;
+  }
+  // Glide a box from one detection pose to another (the same car's clean and 16-line boxes differ slightly)
+  function poseBox(grp, b0, b1, k) {
+    const m = (i) => lerp(b0[i], b1[i], k);
+    let dy = b1[6] - b0[6];
+    while (dy > Math.PI / 2) dy -= Math.PI; // boxes look the same after a half turn
+    while (dy < -Math.PI / 2) dy += Math.PI;
+    grp.position.copy(L(m(0), m(1), m(2))); grp.scale.set(m(3), m(5), m(4)); grp.rotation.y = b0[6] + dy * k;
   }
   function setBox(grp, color, opacity) {
     grp.userData.edge.material.color.set(color); grp.userData.edge.material.opacity = opacity;
@@ -704,13 +717,19 @@ body.rec { cursor: none; }
 
     // Boxes
     const boxesA = seg(t, 10, 12) * (1 - seg(t, 33, 35)) * aOn;
-    A.others.forEach((o) => setBox(o.g, 0xc9d4ea, 0.32 * boxesA * (o.cond === "clean" ? 1 - dropA : dropA)));
+    const otherBox = (o, drop, op) => {
+      if (o.a && o.b) { poseBox(o.g, o.a, o.b, drop); setBox(o.g, 0xc9d4ea, op); }
+      else setBox(o.g, 0xc9d4ea, op * (o.a ? 1 - drop : drop));
+    };
+    A.others.forEach((o) => otherBox(o, dropA, 0.32 * boxesA));
     const heroA = Math.max(seg(t, 10, 12), 0) * aOn;
-    setBox(A.heroClean, droppedA ? 0xff9b42 : 0x5aa9ff, heroA * (1 - dropA) * (t < 33 ? 0.55 : 1));
-    setBox(A.heroSparse, droppedA ? 0xff9b42 : 0x5aa9ff, heroA * dropA * (t < 33 ? 0.55 : 1));
-    C.others.forEach((o) => setBox(o.g, 0xc9d4ea, 0.3 * cOn * (o.cond === "clean" ? 1 - dropC : dropC) * (1 - seg(t, 62, 63))));
-    setBox(C.heroClean, 0x5aa9ff, cOn * (1 - dropC));
-    setBox(C.heroSparse, 0x5aa9ff, cOn * dropC);
+    poseBox(A.heroClean, meta["001391"].hero.clean.box, meta["001391"].hero.lines_16.box, dropA);
+    setBox(A.heroClean, droppedA ? 0xff9b42 : 0x5aa9ff, heroA * (t < 33 ? 0.55 : 1));
+    setBox(A.heroSparse, 0x5aa9ff, 0);
+    C.others.forEach((o) => otherBox(o, dropC, 0.3 * cOn * (1 - seg(t, 62, 63))));
+    poseBox(C.heroClean, meta["007012"].hero.clean.box, meta["007012"].hero.lines_16.box, dropC);
+    setBox(C.heroClean, 0x5aa9ff, cOn);
+    setBox(C.heroSparse, 0x5aa9ff, 0);
 
     // Camera
     const cp = camAt(t);
@@ -795,13 +814,13 @@ body.rec { cursor: none; }
       fpLine.setAttribute("x1", gx(-1.98)); fpLine.setAttribute("x2", gx(-1.98)); t1.setAttribute("x", gx(-1.98)); t2.setAttribute("x", gx(-1.98));
       t2.textContent = "avg −1.98"; t4.textContent = "avg 0";
     }
-    ["rowMon", "rowQ", "rowRank"].forEach((id) => ($(id).hidden = !showRows));
+    $("monRows").classList.toggle("open", showRows);
 
     // 3D tag
     const tagOn = (t >= 36 && t < 61.5) || (t >= 63.5 && t < 76) || (t >= 97 && t < 136);
     show("tag", tagOn);
     if (tagOn) {
-      const hb = inA ? (dropA > 0.5 ? A.heroSparse : A.heroClean) : (dropC > 0.5 ? C.heroSparse : C.heroClean);
+      const hb = inA ? A.heroClean : C.heroClean;
       const v = hb.position.clone(); v.y += 1.3; v.project(camera);
       const tg = $("tag");
       tg.style.left = ((v.x + 1) / 2 * W) + "px"; tg.style.top = ((1 - v.y) / 2 * H) + "px";
@@ -812,8 +831,8 @@ body.rec { cursor: none; }
     // Charts
     show("charts", t >= 76.5 && t < 95.5);
     const gl = ease(seg(t, 77, 80));
-    lostBar.setAttribute("width", 140 * gl); resBar.setAttribute("width", 140 * 60 / 118 * gl);
-    lv.setAttribute("x", 76 + 140 * gl); rv.setAttribute("x", 76 + 140 * 60 / 118 * gl);
+    lostBar.setAttribute("width", 108 * gl); resBar.setAttribute("width", 108 * 60 / 118 * gl);
+    lv.setAttribute("x", 76 + 108 * gl); rv.setAttribute("x", 76 + 108 * 60 / 118 * gl);
     lv.textContent = fmt(118 * gl); rv.textContent = fmt(60 * gl);
     let cm = lerp(0.03, -1.38, ease(seg(t, 83, 86.5)));
     cDot.setAttribute("cx", sx(cm)); cL.setAttribute("x", sx(cm)); cL.textContent = "real cars " + sgn(cm).replace(".00", ".0");
@@ -906,7 +925,17 @@ body.rec { cursor: none; }
         const h = meta[id].hero;
         const heroClean = makeBox(h.clean.box, 0x5aa9ff, 1, true), heroSparse = makeBox(h.lines_16.box, 0x5aa9ff, 1, true);
         scene.add(heroClean, heroSparse);
-        const others = meta[id].others.map((o) => { const g = makeBox(o.box, 0xc9d4ea, 0.3, false); scene.add(g); return { g, cond: o.condition }; });
+        // Pair each clean detection with the nearest 16-line detection of the same car (centres within 2 m) so it can morph
+        const cl = meta[id].others.filter((o) => o.condition === "clean"), sp = meta[id].others.filter((o) => o.condition === "lines_16");
+        const used = new Set(), others = [];
+        cl.forEach((o) => {
+          let best = -1, bd = 2;
+          sp.forEach((q, j) => { const d = Math.hypot(o.box[0] - q.box[0], o.box[1] - q.box[1]); if (!used.has(j) && d < bd) { bd = d; best = j; } });
+          if (best >= 0) used.add(best);
+          const g = makeBox(o.box, 0xc9d4ea, 0.3, false); scene.add(g);
+          others.push({ g, a: o.box, b: best >= 0 ? sp[best].box : null, cond: "clean" });
+        });
+        sp.forEach((q, j) => { if (used.has(j)) return; const g = makeBox(q.box, 0xc9d4ea, 0.3, false); scene.add(g); others.push({ g, a: null, b: q.box, cond: "lines_16" }); });
         return { pts, mat: pts.material, heroClean, heroSparse, others };
       };
       A = build("001391", bA); C = build("007012", bC);
