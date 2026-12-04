@@ -1,14 +1,15 @@
 """Generate the demo narration with a Microsoft neural voice (edge-tts).
 
-Writes demo/audio/line_XX.mp3 plus demo/audio/voice.json (start time, text, duration).
-The start times and lines mirror the CAPTIONS table in demo/index.html and
-docs/VIDEO_SCRIPT.md. Spellings are adjusted only for pronunciation (LiDAR, VoxelNeXt).
+Writes <output>/line_XX.mp3 plus <output>/voice.json (start time, text, duration).
+--set main mirrors the CAPTIONS table in demo/index.html and docs/VIDEO_SCRIPT.md
+(output demo/audio); --set extended mirrors demo/extended.html (output demo/audio_ext). Spellings are adjusted only for pronunciation (LiDAR, VoxelNeXt).
 
 Note: the text of each line is sent to Microsoft's online text-to-speech service.
 
 Usage (from the project root):
     python -m pip install edge-tts
     python scripts/make_demo_voice.py --voice en-US-AndrewNeural
+    python scripts/make_demo_voice.py --set extended
 """
 
 from __future__ import annotations
@@ -42,6 +43,27 @@ LINES = [
     (104, "A trust signal is only as good as its definition of normal. The code is on GitHub."),
 ]
 
+# Extended cut (demo/extended.html): same opening up to car C, then the two fixes, LMD-lite and a scoreboard.
+LINES_EXTENDED = LINES[:14] + [
+    (76.5, "Across the test set: a hundred and eighteen real cars lost, sixty rescued."),
+    (82, "Every sparse car now looks under-supported. Correct boxes slide to minus one point four, right beside the false positives."),
+    (90.5, "The problem is the definition of normal. It was learned on clean scans only."),
+    (96.5, "Fix one: learn what a real car looks like at every density."),
+    (102, "Car A's support moves from minus two to minus point six. Normal, for a sparse scan."),
+    (107.8, "Now the monitor keeps it. Across the test set: fifty-seven lost, forty-two rescued."),
+    (113.5, "Extra errors fall from six points to one point six, and the interval includes zero."),
+    (119, "Fix two: also train the monitor on sparse scans."),
+    (124, "Car A's trust jumps to zero point nine. It's now in the top four percent of boxes."),
+    (130, "Now it rescues more real cars than it loses: thirty-seven against thirty-two."),
+    (136.5, "How does this compare with L M D light: the same features, without relative support?"),
+    (142, "On clean scans, relative support does help. It cuts errors almost twice as much as L M D light."),
+    (149, "At sixteen lines, L M D light never broke. Trained on sparse scans, it about matches the best fix."),
+    (158.5, "Here's everything at sixteen lines. Only the clean-normal monitor breaks, and both fixes repair it."),
+    (165, "The honest result: relative support helps on clean scans, but on sparse scans, it adds little over L M D light."),
+    (173, "A trust signal is only as good as its definition of normal. The code is on GitHub."),
+]
+SETS = {"main": (LINES, Path("demo/audio"), 114), "extended": (LINES_EXTENDED, Path("demo/audio_ext"), 184)}
+
 
 async def render(text: str, path: Path, voice: str, rate: str, tries: int = 5) -> None:
     for attempt in range(tries):
@@ -58,17 +80,20 @@ def main() -> None:
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--voice", default="en-US-AndrewNeural")
     cli.add_argument("--rate", default="+0%")
-    cli.add_argument("--output", type=Path, default=Path("demo/audio"))
+    cli.add_argument("--set", choices=sorted(SETS), default="main")
+    cli.add_argument("--output", type=Path, default=None, help="defaults to the set's folder")
     cli.add_argument("--force", action="store_true", help="regenerate clips that already exist")
     args = cli.parse_args()
+    lines, default_output, total = SETS[args.set]
+    args.output = args.output or default_output
     args.output.mkdir(parents=True, exist_ok=True)
     cues = []
-    for i, (start, text) in enumerate(LINES):
+    for i, (start, text) in enumerate(lines):
         path = args.output / f"line_{i:02d}.mp3"
         if args.force or not path.exists() or path.stat().st_size == 0:
             asyncio.run(render(text, path, args.voice, args.rate))
         seconds = path.stat().st_size * 8 / 48000  # edge-tts default: 48 kbit/s mono MP3
-        nxt = LINES[i + 1][0] if i + 1 < len(LINES) else 114
+        nxt = lines[i + 1][0] if i + 1 < len(lines) else total
         cues.append({"start": start, "file": path.name, "text": text, "seconds": round(seconds, 2)})
         flag = "" if start + seconds <= nxt else f"  OVERRUNS next line by {start + seconds - nxt:.1f}s"
         print(f"{start:6.1f}s  {seconds:4.1f}s  {path.name}{flag}")

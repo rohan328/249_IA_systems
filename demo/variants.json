@@ -1,0 +1,370 @@
+{
+ "status": "exploratory_not_registered",
+ "detector": "voxelnext",
+ "conditions": {
+  "clean": {
+   "candidates": 9791,
+   "correct_fraction": 0.1668879583290777,
+   "accepted": 1634,
+   "methods": {
+    "native": {
+     "risk": 0.14075887392900846,
+     "correct_kept": 1404,
+     "wrong_accepted": 230,
+     "lost_vs_native": 0,
+     "rescued_vs_native": 0,
+     "risk_minus_native_pp": 0.0,
+     "aurc": 0.5481410965297366
+    },
+    "lmd_lite": {
+     "risk": 0.13157894736842093,
+     "correct_kept": 1419,
+     "wrong_accepted": 215,
+     "lost_vs_native": 29,
+     "rescued_vs_native": 44,
+     "risk_minus_native_pp": -0.9179926560587526,
+     "aurc": 0.545997092019929,
+     "ci95_pp": [
+      -1.7929165667694418,
+      -0.24553905243757415
+     ]
+    },
+    "lmd_lite_mixed": {
+     "risk": 0.1309669522643819,
+     "correct_kept": 1420,
+     "wrong_accepted": 214,
+     "lost_vs_native": 19,
+     "rescued_vs_native": 35,
+     "risk_minus_native_pp": -0.9791921664626557,
+     "aurc": 0.5473303603042398,
+     "ci95_pp": [
+      -1.6111510175642367,
+      -0.37174756589430125
+     ]
+    },
+    "proposed": {
+     "risk": 0.12423500611995106,
+     "correct_kept": 1431,
+     "wrong_accepted": 203,
+     "lost_vs_native": 36,
+     "rescued_vs_native": 63,
+     "risk_minus_native_pp": -1.6523867809057402,
+     "aurc": 0.5449265799240005,
+     "ci95_pp": [
+      -2.8426049310017776,
+      -0.791523283540313
+     ]
+    },
+    "clean_anchor_refit": {
+     "risk": 0.12423500611995106,
+     "correct_kept": 1431,
+     "wrong_accepted": 203,
+     "lost_vs_native": 36,
+     "rescued_vs_native": 63,
+     "risk_minus_native_pp": -1.6523867809057402,
+     "aurc": 0.5449265799240005,
+     "ci95_pp": [
+      -2.7777857588884083,
+      -0.7838115420145946
+     ]
+    },
+    "mixed_anchor": {
+     "risk": 0.1254589963280294,
+     "correct_kept": 1429,
+     "wrong_accepted": 205,
+     "lost_vs_native": 32,
+     "rescued_vs_native": 57,
+     "risk_minus_native_pp": -1.5299877600979062,
+     "aurc": 0.5450684442368521,
+     "ci95_pp": [
+      -2.6605594897967126,
+      -0.7909486789127264
+     ]
+    },
+    "mixed_anchor_mixed": {
+     "risk": 0.12301101591187258,
+     "correct_kept": 1433,
+     "wrong_accepted": 201,
+     "lost_vs_native": 25,
+     "rescued_vs_native": 54,
+     "risk_minus_native_pp": -1.774785801713588,
+     "aurc": 0.5468767387528184,
+     "ci95_pp": [
+      -2.4624676020057086,
+      -0.9733047414404852
+     ]
+    }
+   },
+   "cars": {
+    "A": {
+     "candidate_id": "voxelnext:clean:001391:0005",
+     "score": 0.9156530499458312,
+     "residual_clean_anchor": 0.270970459042597,
+     "residual_mixed_anchor": 0.22603730963359325,
+     "methods": {
+      "native": {
+       "q": 0.9156530499458312,
+       "rank": 398,
+       "accepted": true
+      },
+      "lmd_lite": {
+       "q": 0.9683972979471364,
+       "rank": 197,
+       "accepted": true
+      },
+      "lmd_lite_mixed": {
+       "q": 0.95090319794554,
+       "rank": 205,
+       "accepted": true
+      },
+      "proposed": {
+       "q": 0.9880703100299834,
+       "rank": 201,
+       "accepted": true
+      },
+      "clean_anchor_refit": {
+       "q": 0.9880703100297612,
+       "rank": 201,
+       "accepted": true
+      },
+      "mixed_anchor": {
+       "q": 0.9863066678189678,
+       "rank": 244,
+       "accepted": true
+      },
+      "mixed_anchor_mixed": {
+       "q": 0.9737723808346836,
+       "rank": 318,
+       "accepted": true
+      }
+     }
+    },
+    "C": {
+     "candidate_id": "voxelnext:clean:007012:0002",
+     "score": 0.842876672744751,
+     "residual_clean_anchor": 0.32717199234243477,
+     "residual_mixed_anchor": 0.3184436369280581,
+     "methods": {
+      "native": {
+       "q": 0.842876672744751,
+       "rank": 1201,
+       "accepted": true
+      },
+      "lmd_lite": {
+       "q": 0.9057457982906604,
+       "rank": 787,
+       "accepted": true
+      },
+      "lmd_lite_mixed": {
+       "q": 0.8591432629027477,
+       "rank": 851,
+       "accepted": true
+      },
+      "proposed": {
+       "q": 0.9644450316952926,
+       "rank": 533,
+       "accepted": true
+      },
+      "clean_anchor_refit": {
+       "q": 0.9644450316966887,
+       "rank": 533,
+       "accepted": true
+      },
+      "mixed_anchor": {
+       "q": 0.958074528261434,
+       "rank": 592,
+       "accepted": true
+      },
+      "mixed_anchor_mixed": {
+       "q": 0.9260917562396213,
+       "rank": 699,
+       "accepted": true
+      }
+     }
+    }
+   }
+  },
+  "lines_16": {
+   "candidates": 9843,
+   "correct_fraction": 0.09814081072843646,
+   "accepted": 966,
+   "methods": {
+    "native": {
+     "risk": 0.2391304347826088,
+     "correct_kept": 735,
+     "wrong_accepted": 231,
+     "lost_vs_native": 0,
+     "rescued_vs_native": 0,
+     "risk_minus_native_pp": 0.0,
+     "aurc": 0.6966860644576637
+    },
+    "lmd_lite": {
+     "risk": 0.24120082815734986,
+     "correct_kept": 733,
+     "wrong_accepted": 233,
+     "lost_vs_native": 24,
+     "rescued_vs_native": 22,
+     "risk_minus_native_pp": 0.20703933747410752,
+     "aurc": 0.6959648269525827,
+     "ci95_pp": [
+      -1.4634520227489407,
+      0.9328927940301577
+     ]
+    },
+    "lmd_lite_mixed": {
+     "risk": 0.24120082815734997,
+     "correct_kept": 733,
+     "wrong_accepted": 233,
+     "lost_vs_native": 18,
+     "rescued_vs_native": 16,
+     "risk_minus_native_pp": 0.20703933747411862,
+     "aurc": 0.6953827618714995,
+     "ci95_pp": [
+      -1.6161250530109705,
+      0.7114846776080718
+     ]
+    },
+    "proposed": {
+     "risk": 0.2991718426501035,
+     "correct_kept": 677,
+     "wrong_accepted": 289,
+     "lost_vs_native": 118,
+     "rescued_vs_native": 60,
+     "risk_minus_native_pp": 6.0041407867494705,
+     "aurc": 0.706693754318982,
+     "ci95_pp": [
+      3.4734236139209873,
+      7.6161154217387494
+     ]
+    },
+    "clean_anchor_refit": {
+     "risk": 0.2991718426501035,
+     "correct_kept": 677,
+     "wrong_accepted": 289,
+     "lost_vs_native": 118,
+     "rescued_vs_native": 60,
+     "risk_minus_native_pp": 6.0041407867494705,
+     "aurc": 0.706693754318982,
+     "ci95_pp": [
+      3.6052116620690806,
+      7.721601815894827
+     ]
+    },
+    "mixed_anchor": {
+     "risk": 0.2546583850931677,
+     "correct_kept": 720,
+     "wrong_accepted": 246,
+     "lost_vs_native": 57,
+     "rescued_vs_native": 42,
+     "risk_minus_native_pp": 1.5527950310558896,
+     "aurc": 0.6979727073656242,
+     "ci95_pp": [
+      -0.5113526697120134,
+      2.839111499076088
+     ]
+    },
+    "mixed_anchor_mixed": {
+     "risk": 0.23395445134575565,
+     "correct_kept": 740,
+     "wrong_accepted": 226,
+     "lost_vs_native": 32,
+     "rescued_vs_native": 37,
+     "risk_minus_native_pp": -0.5175983436853132,
+     "aurc": 0.6950062667865671,
+     "ci95_pp": [
+      -2.448879724359997,
+      0.2014821147844246
+     ]
+    }
+   },
+   "cars": {
+    "A": {
+     "candidate_id": "voxelnext:lines_16:001391:0000",
+     "score": 0.8773964047431946,
+     "residual_clean_anchor": -2.134220866223032,
+     "residual_mixed_anchor": -0.6511749467240469,
+     "methods": {
+      "native": {
+       "q": 0.8773964047431946,
+       "rank": 122,
+       "accepted": true
+      },
+      "lmd_lite": {
+       "q": 0.2543078396630181,
+       "rank": 317,
+       "accepted": true
+      },
+      "lmd_lite_mixed": {
+       "q": 0.9286634297356952,
+       "rank": 214,
+       "accepted": true
+      },
+      "proposed": {
+       "q": 0.0053857962423892,
+       "rank": 1078,
+       "accepted": false
+      },
+      "clean_anchor_refit": {
+       "q": 0.005385796235531057,
+       "rank": 1078,
+       "accepted": false
+      },
+      "mixed_anchor": {
+       "q": 0.10955747659251674,
+       "rank": 638,
+       "accepted": true
+      },
+      "mixed_anchor_mixed": {
+       "q": 0.9059988731870553,
+       "rank": 352,
+       "accepted": true
+      }
+     }
+    },
+    "C": {
+     "candidate_id": "voxelnext:lines_16:007012:0001",
+     "score": 0.5675599575042725,
+     "residual_clean_anchor": -0.5972265360698676,
+     "residual_mixed_anchor": 0.622210349572752,
+     "methods": {
+      "native": {
+       "q": 0.5675599575042725,
+       "rank": 1201,
+       "accepted": false
+      },
+      "lmd_lite": {
+       "q": 0.0299559951837766,
+       "rank": 954,
+       "accepted": true
+      },
+      "lmd_lite_mixed": {
+       "q": 0.4612968206832428,
+       "rank": 1010,
+       "accepted": false
+      },
+      "proposed": {
+       "q": 0.0459271058012756,
+       "rank": 384,
+       "accepted": true
+      },
+      "clean_anchor_refit": {
+       "q": 0.04592710574500108,
+       "rank": 384,
+       "accepted": true
+      },
+      "mixed_anchor": {
+       "q": 0.09437986282013797,
+       "rank": 694,
+       "accepted": true
+      },
+      "mixed_anchor_mixed": {
+       "q": 0.6590215581171751,
+       "rank": 817,
+       "accepted": true
+      }
+     }
+    }
+   }
+  }
+ }
+}

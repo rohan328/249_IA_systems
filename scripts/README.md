@@ -9,6 +9,7 @@ This folder contains the following documented project inputs, code, or generated
 | `document_tree.py` | Explain every packaged folder/file and regenerate the comprehensive file inventory. |
 | `download_kitti.py` | Resume authorized KITTI downloads or safely extract archives obtained from KITTI's portal. |
 | `export_demo_scene.py` | Export real KITTI scans, hero boxes and detections for the Three.js demo in `demo/`. |
+| `export_demo_variants.py` | EXPLORATORY: refit the anchoring variants and export per-car scores and 16-line tallies for `demo/extended.html`. |
 | `exploratory_anchoring.py` | EXPLORATORY shift-aware (mixed-density) anchoring check on the frozen candidates; not the registered endpoint. |
 | `exploratory_low_coverage.py` | EXPLORATORY post-hoc low-coverage risk and paired bootstrap on frozen final-test scores; not the registered endpoint. |
 | `fetch_sources.py` | Download pinned, public upstream artifacts and generate the explicit 8 GB configurations. |
