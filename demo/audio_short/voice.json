@@ -1,0 +1,78 @@
+{
+ "voice": "en-US-AndrewNeural",
+ "rate": "+0%",
+ "cues": [
+  {
+   "start": 0.3,
+   "file": "line_00.mp3",
+   "text": "When the lidar gets cheaper, what should a self-driving car still trust?",
+   "seconds": 4.08
+  },
+  {
+   "start": 6.88,
+   "file": "line_01.mp3",
+   "text": "A sixty-four line lidar, and a frozen Voxel Next detector that boxes every car.",
+   "seconds": 5.47
+  },
+  {
+   "start": 15.97,
+   "file": "line_02.mp3",
+   "text": "Swap in a cheap sixteen-line sensor, and three of every four laser rings vanish.",
+   "seconds": 4.94
+  },
+  {
+   "start": 23.77,
+   "file": "line_03.mp3",
+   "text": "This real car drops from over a thousand points to ninety-four. The detector is still sure.",
+   "seconds": 5.52
+  },
+  {
+   "start": 32.78,
+   "file": "line_04.mp3",
+   "text": "My monitor expected about eight hundred points, sees ninety-four, calls it a false positive, and drops a real car.",
+   "seconds": 7.32
+  },
+  {
+   "start": 42.98,
+   "file": "line_05.mp3",
+   "text": "Far cars are expected to be sparse, so this one gets rescued.",
+   "seconds": 3.98
+  },
+  {
+   "start": 51.06,
+   "file": "line_06.mp3",
+   "text": "Across the test set: a hundred and eighteen real cars lost, sixty rescued. Normal was learned on clean scans only.",
+   "seconds": 7.54
+  },
+  {
+   "start": 62.67,
+   "file": "line_07.mp3",
+   "text": "Fix one: learn normal at every density. Car A is kept, and extra errors fall from six points to one point six.",
+   "seconds": 7.58
+  },
+  {
+   "start": 75.69,
+   "file": "line_08.mp3",
+   "text": "Fix two: also train on sparse scans. Now it rescues more real cars than it loses.",
+   "seconds": 5.74
+  },
+  {
+   "start": 86.02,
+   "file": "line_09.mp3",
+   "text": "Against L M D light, the same features without relative support: it helps on clean scans, but at sixteen lines L M D light never broke, and it matches the best fix.",
+   "seconds": 10.78
+  },
+  {
+   "start": 101.31,
+   "file": "line_10.mp3",
+   "text": "The honest result: relative support helps on clean data, but under sparse lidar it adds little over L M D light.",
+   "seconds": 7.15
+  },
+  {
+   "start": 111.62,
+   "file": "line_11.mp3",
+   "text": "A trust signal is only as good as its definition of normal.",
+   "seconds": 3.62
+  }
+ ]
+}

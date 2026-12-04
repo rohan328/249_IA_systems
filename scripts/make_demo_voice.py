@@ -2,7 +2,8 @@
 
 Writes <output>/line_XX.mp3 plus <output>/voice.json (start time, text, duration).
 --set main mirrors the CAPTIONS table in demo/index.html and docs/VIDEO_SCRIPT.md
-(output demo/audio); --set extended mirrors demo/extended.html (output demo/audio_ext). Spellings are adjusted only for pronunciation (LiDAR, VoxelNeXt).
+(output demo/audio); --set extended mirrors demo/extended.html (output demo/audio_ext);
+--set short mirrors demo/short.html (output demo/audio_short). Spellings are adjusted only for pronunciation (LiDAR, VoxelNeXt).
 
 Note: the text of each line is sent to Microsoft's online text-to-speech service.
 
@@ -62,7 +63,24 @@ LINES_EXTENDED = LINES[:14] + [
     (165, "The honest result: relative support helps on clean scans, but on sparse scans, it adds little over L M D light."),
     (173, "A trust signal is only as good as its definition of normal. The code is on GitHub."),
 ]
-SETS = {"main": (LINES, Path("demo/audio"), 114), "extended": (LINES_EXTENDED, Path("demo/audio_ext"), 184)}
+# Two-minute cut (demo/short.html): one line per section. Start times are playback seconds of the
+# time-warped cut: each narrated segment's start in demo/short.html SEGMENTS + 0.3 s.
+LINES_SHORT = [
+    (0.3, "When the lidar gets cheaper, what should a self-driving car still trust?"),
+    (6.88, "A sixty-four line lidar, and a frozen Voxel Next detector that boxes every car."),
+    (15.97, "Swap in a cheap sixteen-line sensor, and three of every four laser rings vanish."),
+    (23.77, "This real car drops from over a thousand points to ninety-four. The detector is still sure."),
+    (32.78, "My monitor expected about eight hundred points, sees ninety-four, calls it a false positive, and drops a real car."),
+    (42.98, "Far cars are expected to be sparse, so this one gets rescued."),
+    (51.06, "Across the test set: a hundred and eighteen real cars lost, sixty rescued. Normal was learned on clean scans only."),
+    (62.67, "Fix one: learn normal at every density. Car A is kept, and extra errors fall from six points to one point six."),
+    (75.69, "Fix two: also train on sparse scans. Now it rescues more real cars than it loses."),
+    (86.02, "Against L M D light, the same features without relative support: it helps on clean scans, but at sixteen lines L M D light never broke, and it matches the best fix."),
+    (101.31, "The honest result: relative support helps on clean data, but under sparse lidar it adds little over L M D light."),
+    (111.62, "A trust signal is only as good as its definition of normal."),
+]
+SETS = {"main": (LINES, Path("demo/audio"), 114), "extended": (LINES_EXTENDED, Path("demo/audio_ext"), 184),
+        "short": (LINES_SHORT, Path("demo/audio_short"), 117.5)}
 
 
 async def render(text: str, path: Path, voice: str, rate: str, tries: int = 5) -> None:

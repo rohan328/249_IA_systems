@@ -1,0 +1,977 @@
+<meta charset="utf-8">
+<title>Sparse LiDAR Trust Two-Minute Cut</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a 16:9 film stage (record it full screen) with a 3D point cloud underneath and a thin instrument HUD on top. */
+:root {
+  --night: #070B16;      /* stage ground */
+  --panel: rgba(10, 16, 32, 0.78);
+  --line: rgba(150, 175, 215, 0.22);
+  --text: #E9EEF8;
+  --muted: #8E9AB3;
+  --kept: #5AA9FF;       /* box the monitor keeps */
+  --drop: #FF9B42;       /* box the monitor drops */
+  --fp: #FF6B5A;         /* false-positive range */
+  --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --u: 10px;             /* 1% of stage width, set by script */
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body { background: var(--night); color: var(--text); font-family: var(--display); overflow: hidden;
+  padding-left: max(0px, env(safe-area-inset-left, 0px)); padding-right: max(0px, env(safe-area-inset-right, 0px)); }
+#stage { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); overflow: hidden; background: var(--night); }
+#stage canvas { display: block; position: absolute; inset: 0; }
+.hud { position: absolute; inset: 0; pointer-events: none; }
+.fade { transition: opacity .6s ease, transform .6s ease; }
+.off { opacity: 0; }
+
+.eyebrow { position: absolute; left: calc(var(--u) * 3); top: calc(var(--u) * 2.4); font: 600 calc(var(--u) * 0.95) var(--mono);
+  letter-spacing: .14em; text-transform: uppercase; color: var(--muted); display: flex; gap: calc(var(--u) * 1.2); align-items: center; }
+.eyebrow b { color: var(--text); font-weight: 600; }
+.counter { position: absolute; right: calc(var(--u) * 3); top: calc(var(--u) * 2); text-align: right; }
+.counter .k { font: 600 calc(var(--u) * 0.85) var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.counter .v { font: 500 calc(var(--u) * 3.2) var(--mono); font-variant-numeric: tabular-nums; line-height: 1.05; }
+.counter .s { font: 400 calc(var(--u) * 0.95) var(--mono); color: var(--muted); }
+
+.caption { position: absolute; left: 50%; bottom: calc(var(--u) * 3.6); transform: translateX(-50%); width: calc(var(--u) * 70);
+  text-align: center; font: 500 calc(var(--u) * 2.05) / 1.3 var(--display); text-wrap: balance;
+  text-shadow: 0 2px 18px rgba(0,0,0,.9), 0 0 4px rgba(0,0,0,.8); }
+.caption em { font-style: normal; color: var(--drop); }
+.caption i { font-style: normal; color: var(--kept); }
+
+.foot { position: absolute; left: calc(var(--u) * 3); bottom: calc(var(--u) * 1.4); font: 400 calc(var(--u) * 0.8) var(--mono); color: var(--muted); letter-spacing: .04em; }
+
+/* Car card */
+.card { position: absolute; right: calc(var(--u) * 3); top: calc(var(--u) * 9); width: calc(var(--u) * 25); background: var(--panel);
+  border: 1px solid var(--line); border-radius: calc(var(--u) * .5); padding: calc(var(--u) * 1.4); backdrop-filter: blur(6px);
+  display: grid; gap: calc(var(--u) * .9); }
+.card h3 { margin: 0; font: 700 calc(var(--u) * 1.6) var(--display); display: flex; justify-content: space-between; align-items: baseline; }
+.card h3 span { font: 400 calc(var(--u) * .95) var(--mono); color: var(--muted); }
+.row { display: flex; justify-content: space-between; align-items: baseline; font: 400 calc(var(--u) * 1.0) var(--mono); color: var(--muted); }
+.row b { font: 600 calc(var(--u) * 1.55) var(--mono); color: var(--text); font-variant-numeric: tabular-nums; }
+.gauge { display: grid; gap: calc(var(--u) * .4); }
+.gauge .k { font: 400 calc(var(--u) * 1.0) var(--mono); color: var(--muted); display: flex; justify-content: space-between; }
+.gauge .k b { color: var(--text); font-weight: 600; font-size: calc(var(--u) * 1.55); font-variant-numeric: tabular-nums; }
+.gauge svg { width: 100%; height: auto; overflow: visible; }
+.verdict { justify-self: start; font: 700 calc(var(--u) * 1.15) var(--mono); letter-spacing: .16em; padding: calc(var(--u) * .35) calc(var(--u) * .8);
+  border-radius: calc(var(--u) * .3); border: 2px solid currentColor; }
+.verdict.drop { color: var(--drop); }
+.verdict.keep { color: var(--kept); }
+
+/* 3D tag on the hero box */
+.tag { position: absolute; transform: translate(-50%, -100%); font: 600 calc(var(--u) * 1.05) var(--mono); letter-spacing: .08em;
+  padding: calc(var(--u) * .3) calc(var(--u) * .6); border-radius: calc(var(--u) * .3); background: rgba(7, 11, 22, .82);
+  border: 1px solid currentColor; white-space: nowrap; color: var(--kept); }
+.tag.drop { color: var(--drop); }
+
+/* Tally and fix charts */
+.charts { position: absolute; left: 50%; top: calc(var(--u) * 8); transform: translateX(-50%); width: calc(var(--u) * 86);
+  display: grid; grid-template-columns: 1fr 1.25fr 1.15fr; gap: calc(var(--u) * 1.4); }
+.chart { background: var(--panel); border: 1px solid var(--line); border-radius: calc(var(--u) * .5); padding: calc(var(--u) * 1.3);
+  backdrop-filter: blur(6px); display: grid; gap: calc(var(--u) * .6); align-content: start; }
+.chart h4 { margin: 0; font: 600 calc(var(--u) * .85) var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.chart svg { width: 100%; height: auto; overflow: visible; }
+.chart svg text { font-family: var(--mono); fill: var(--text); }
+.chart .note { font: 400 calc(var(--u) * .78) var(--mono); color: var(--muted); }
+
+/* Title and end cards */
+.card-full { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: calc(var(--u) * 1.4);
+  background: radial-gradient(ellipse at center, rgba(7,11,22,.35), rgba(7,11,22,.85) 70%); padding: 0 calc(var(--u) * 10); }
+.card-full .kick { font: 600 calc(var(--u) * 1.0) var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--kept); }
+.card-full h1 { margin: 0; font: 700 calc(var(--u) * 4.6) / 1.05 var(--display); letter-spacing: -.02em; text-wrap: balance; }
+.card-full p { margin: 0; font: 400 calc(var(--u) * 1.5) / 1.4 var(--display); color: var(--muted); text-wrap: balance; }
+.card-full .link { font: 500 calc(var(--u) * 1.3) var(--mono); color: var(--text); }
+
+/* Loading and play overlay */
+#gate { position: absolute; inset: 0; display: grid; place-content: center; gap: calc(var(--u) * 1.2); text-align: center;
+  background: rgba(7,11,22,.55); pointer-events: auto; cursor: pointer; }
+#gate button { font: 600 calc(var(--u) * 1.4) var(--display); color: var(--night); background: var(--text); border: 0;
+  border-radius: 999px; padding: calc(var(--u) * 1) calc(var(--u) * 2.6); cursor: pointer; }
+#gate button:focus-visible { outline: 3px solid var(--kept); outline-offset: 4px; }
+#gate .k { font: 400 calc(var(--u) * 1) var(--mono); color: var(--muted); }
+
+/* Controls (hidden with H for recording) */
+#controls { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+  padding: 10px max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  background: linear-gradient(transparent, rgba(4,7,14,.92) 40%); font: 400 13px var(--mono); color: var(--muted); transition: opacity .3s; z-index: 5; }
+body.rec #controls { opacity: 0; pointer-events: none; }
+body.rec { cursor: none; }
+#controls button { font: 600 13px var(--mono); color: var(--text); background: rgba(255,255,255,.08); border: 1px solid var(--line);
+  border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+#controls button:hover { background: rgba(255,255,255,.16); }
+#controls button:focus-visible, #scrub:focus-visible { outline: 2px solid var(--kept); outline-offset: 2px; }
+#scrub { flex: 1 1 240px; min-width: 0; accent-color: var(--kept); }
+#time { font-variant-numeric: tabular-nums; min-width: 92px; }
+#chapters { display: flex; gap: 6px; flex-wrap: wrap; flex-basis: 100%; }
+#chapters button { font-weight: 400; padding: 3px 8px; font-size: 12px; }
+#chapters button.on { border-color: var(--kept); color: var(--kept); }
+[hidden] { display: none !important; }
+/* Extended cut: test-set stat panel, LMD-lite comparison, scoreboard */
+.card .monrows { display: grid; gap: calc(var(--u) * .9); max-height: 0; opacity: 0; overflow: hidden; margin-top: calc(var(--u) * -.9);
+  transition: max-height .7s ease, opacity .45s ease .2s, margin-top .7s ease; }
+.card .monrows.open { max-height: calc(var(--u) * 9); opacity: 1; margin-top: 0; }
+.card .mon { font: 600 calc(var(--u) * 1.0) var(--mono); color: var(--kept); }
+.panel { position: absolute; background: var(--panel); border: 1px solid var(--line); border-radius: calc(var(--u) * .5);
+  padding: calc(var(--u) * 1.3); backdrop-filter: blur(6px); display: grid; gap: calc(var(--u) * .7); align-content: start; }
+.panel h4 { margin: 0; font: 600 calc(var(--u) * .85) var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.panel .note { font: 400 calc(var(--u) * .78) var(--mono); color: var(--muted); }
+.panel svg { width: 100%; height: auto; overflow: visible; }
+.panel svg text { font-family: var(--mono); fill: var(--text); }
+.stat { left: calc(var(--u) * 3); top: calc(var(--u) * 9); width: calc(var(--u) * 27); }
+.stat .row b { font-size: calc(var(--u) * 1.7); }
+.lmd { left: calc(var(--u) * 3); top: calc(var(--u) * 8.5); width: calc(var(--u) * 64); }
+.board { left: 50%; top: calc(var(--u) * 7.5); transform: translateX(-50%); width: calc(var(--u) * 90); }
+.board table { border-collapse: collapse; width: 100%; font: 400 calc(var(--u) * 1.0) var(--mono); font-variant-numeric: tabular-nums; }
+.board th { text-align: left; font-weight: 600; color: var(--muted); font-size: calc(var(--u) * .8); letter-spacing: .06em; text-transform: uppercase;
+  padding: calc(var(--u) * .5) calc(var(--u) * .6); border-bottom: 1px solid var(--line); }
+.board td { padding: calc(var(--u) * .55) calc(var(--u) * .6); border-bottom: 1px solid rgba(150,175,215,.1); transition: opacity .5s ease; }
+.board td.num, .board th.num { text-align: right; }
+.board tr.best td { background: rgba(90,169,255,.12); }
+.board tr.bad td { background: rgba(255,155,66,.10); }
+.board .k { color: var(--kept); font-weight: 600; }
+.board .d { color: var(--drop); font-weight: 600; }
+.board .sub { color: var(--muted); font-size: calc(var(--u) * .8); }
+@media (prefers-reduced-motion: reduce) { .fade, .card .monrows { transition: none; } }
+</style>
+
+<div id="stage">
+  <div class="hud">
+    <div class="eyebrow fade" id="eyebrow"><span id="chapNum">01</span><b id="chapName">The sensor</b><span id="sceneInfo">KITTI 001391 · VoxelNeXt</span></div>
+    <div class="counter fade" id="counter"><div class="k">LiDAR points in scan</div><div class="v" id="ptCount">112,644</div><div class="s" id="ptSub">64 laser rings</div></div>
+
+    <div class="card fade off" id="carCard">
+      <h3><span id="carName">Car A</span><span id="carDist">12.8 m away</span></h3>
+      <div class="row">Points in box <b id="carPts">1,069</b></div>
+      <div class="row">Detector confidence <b id="carScore">0.92</b></div>
+      <div class="gauge fade off" id="gaugeWrap">
+        <div class="k">Relative point support s <b id="carS">+0.27</b></div>
+        <svg viewBox="0 0 300 74" id="gauge" aria-label="Relative support gauge"></svg>
+        <div class="k" id="expectLine">A real car here should have ≈ 810 points</div>
+      </div>
+      <div class="monrows" id="monRows">
+        <div class="row">Monitor <b id="carMon" class="mon">clean “normal”</b></div>
+        <div class="row">Monitor trust q <b id="carQ">0.005</b></div>
+        <div class="row">Rank of 9,843 boxes <b id="carRank">1,078</b></div>
+      </div>
+      <div class="verdict fade off" id="verdict">DROPPED</div>
+    </div>
+
+    <div class="charts fade off" id="charts">
+      <div class="chart" id="chLost"><h4>Correct cars at 16 lines</h4><svg viewBox="0 0 220 120" id="svgLost"></svg>
+        <div class="note">vs ranking by confidence alone, top 9.8% accepted</div></div>
+      <div class="chart" id="chShift"><h4>Average s of correct boxes</h4><svg viewBox="0 0 280 120" id="svgShift"></svg>
+        <div class="note" id="shiftNote">clean-trained “normal”</div></div>
+      <div class="chart fade off" id="chFix"><h4>Extra wrong boxes vs confidence</h4><svg viewBox="0 0 260 120" id="svgFix"></svg>
+        <div class="note">percentage points at 16 lines · exploratory</div></div>
+    </div>
+
+    <div class="panel stat fade off" id="stat">
+      <h4 id="stTitle">Across the test set · 16 lines</h4>
+      <div class="row">Correct cars lost <b id="stLost">118</b></div>
+      <div class="row">Correct cars rescued <b id="stRes">60</b></div>
+      <div class="row">Extra wrong boxes vs confidence <b id="stD">+6.0 pp</b></div>
+      <div class="note" id="stCI">95% CI [3.5, 7.6]</div>
+    </div>
+    <div class="panel lmd fade off" id="lmd">
+      <h4>Extra wrong boxes vs confidence alone · percentage points · lower is better</h4>
+      <svg viewBox="0 0 640 236" id="svgLmd" aria-label="LMD-lite comparison"></svg>
+      <div class="note">VoxelNeXt, locked test set, coverage = share of correct boxes · exploratory</div>
+    </div>
+    <div class="panel board fade off" id="board">
+      <h4>Everything at 16 lines · VoxelNeXt · top 966 of 9,843 boxes accepted</h4>
+      <table id="boardT"></table>
+      <div class="note">Car columns show the monitor's decision and the car's rank. Lost and rescued are correct cars compared with confidence alone. Exploratory: 95% paired frame-bootstrap intervals, no multiplicity correction.</div>
+    </div>
+
+    <div class="tag fade off" id="tag">CAR A</div>
+    <div class="caption fade" id="caption"></div>
+    <div class="foot" id="foot">Real data: KITTI frame 001391 (locked test set) · VoxelNeXt · registered 16-line simulation</div>
+
+    <div class="card-full fade" id="titleCard">
+      <div class="kick">CMPE 249 · Relative Point Support under Sparse LiDAR</div>
+      <h1>When the LiDAR gets cheaper, what should a self-driving car still trust?</h1>
+    </div>
+    <div class="card-full fade off" id="endCard">
+      <div class="kick">Takeaway</div>
+      <h1>A trust signal is only as good as its definition of “normal”.</h1>
+      <p>Point support helps on clean scans. Under sparse LiDAR, learn “normal” at every density and test against a strong baseline: LMD-lite gets most of the way without it.</p>
+      <div class="link">github.com/rohan328/249_IA_systems</div>
+    </div>
+    <div id="gate"><button id="playBig" type="button">Loading scans…</button><div class="k">Sound on · Space play/pause · ←/→ chapters · H hide controls for recording</div></div>
+  </div>
+</div>
+
+<div id="controls">
+  <button id="playBtn" type="button">Play</button>
+  <span id="time">0:00 / 1:57</span>
+  <input id="scrub" type="range" min="0" max="117.5" step="0.01" value="0" aria-label="Timeline">
+  <button id="voiceBtn" type="button">Narration: on</button>
+  <button id="sfxBtn" type="button">Sound: on</button>
+  <button id="recBtn" type="button">Hide controls (H)</button>
+  <div id="chapters"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+  // Two-minute cut: the extended story ("story time" t) played through a time warp. Narrated sections play
+  // at 1.2-1.5x; the stretches between them fast-forward in short bridges whose speed eases in and out
+  // (cubic Hermite matching the neighbouring speeds), so the 3D scene never jumps.
+  // Captions and narration run on playback time P; audio_short/ is made by make_demo_voice.py --set short.
+  // [story start, story end, playback start, playback end, bridge entry speed, bridge exit speed]
+  const SEGMENTS = [[0.3, 8.0, 0, 6.08, null, null], [8.0, 9, 6.08, 6.58, 1.266, 1.397], [9, 21, 6.58, 15.17, null, null], [21, 21.5, 15.17, 15.67, 1.397, 1.301], [21.5, 31, 15.67, 22.97, null, null], [31, 33, 22.97, 23.47, 1.301, 1.337], [33, 44, 23.47, 31.7, null, null], [44, 47.5, 31.7, 32.478, 1.337, 1.205], [47.5, 59, 32.478, 42.018, null, null], [59, 62, 42.018, 42.685, 1.205, 1.507], [62, 73, 42.685, 49.985, null, null], [73, 76.5, 49.985, 50.763, 1.507, 1.244], [76.5, 89, 50.763, 60.813, null, null], [89, 96, 60.813, 62.369, 1.244, 1.441], [96, 113, 62.369, 74.169, null, null], [113, 118.5, 74.169, 75.391, 1.441, 1.447], [118.5, 132, 75.391, 84.721, null, null], [132, 136.5, 84.721, 85.721, 1.447, 1.324], [136.5, 156, 85.721, 100.451, null, null], [156, 158.5, 100.451, 101.007, 1.324, 1.274], [158.5, 171, 101.007, 110.817, null, null], [171, 172.3, 110.817, 111.317, 1.274, 1.408], [172.3, 181, 111.317, 117.497, null, null]];
+  const DUR = SEGMENTS[SEGMENTS.length - 1][3];
+  function storyT(p) {
+    for (const [a, b, p0, p1, m0, m1] of SEGMENTS) {
+      if (p >= p1) continue;
+      const d = p1 - p0, u = Math.max(0, p - p0) / d;
+      if (m0 === null) return a + (b - a) * u;
+      const u2 = u * u, u3 = u2 * u;
+      return (2 * u3 - 3 * u2 + 1) * a + (u3 - 2 * u2 + u) * d * m0 + (-2 * u3 + 3 * u2) * b + (u3 - u2) * d * m1;
+    }
+    return SEGMENTS[SEGMENTS.length - 1][1];
+  }
+  function playT(st) { // inverse of storyT (monotonic) by bisection
+    let lo = 0, hi = DUR;
+    for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (storyT(mid) < st) lo = mid; else hi = mid; }
+    return hi;
+  }
+  const inCut = (st) => st >= SEGMENTS[0][0] && st <= SEGMENTS[SEGMENTS.length - 1][1];
+  // [playback start, end, caption HTML (null = card on screen), spoken line]
+  const SHORT_CAPS = [[0.2, 5.98, null, "When the lidar gets cheaper, what should a self-driving car still trust?"], [6.78, 15.07, "A 64-line LiDAR and a frozen VoxelNeXt detector box every car.", "A sixty-four line lidar, and a frozen Voxel Next detector that boxes every car."], [15.87, 22.87, "Swap in a cheap <em>16-line</em> sensor: three of every four laser rings vanish.", "Swap in a cheap sixteen-line sensor, and three of every four laser rings vanish."], [23.67, 31.6, "This real car drops from <b>1,069</b> points to <em>94</em>. The detector is still sure (0.88).", "This real car drops from over a thousand points to ninety-four. The detector is still sure."], [32.68, 41.92, "The monitor expected ≈ 810 points, sees 94, calls it a false positive and <em>drops a real car</em>.", "My monitor expected about eight hundred points, sees ninety-four, calls it a false positive, and drops a real car."], [42.89, 49.88, "Far cars are expected to be sparse, so car C is <i>rescued</i>.", "Far cars are expected to be sparse, so this one gets rescued."], [50.96, 60.71, "Across the test set: <em>118</em> real cars lost, <i>60</i> rescued. “Normal” was learned on clean scans only.", "Across the test set: a hundred and eighteen real cars lost, sixty rescued. Normal was learned on clean scans only."], [62.57, 74.07, "Fix 1: learn “normal” at every density. Car A is <i>kept</i>; extra errors fall from +6.0 to +1.6 pp.", "Fix one: learn normal at every density. Car A is kept, and extra errors fall from six points to one point six."], [75.59, 84.62, "Fix 2: also train on sparse scans. Now it rescues more real cars (<i>37</i>) than it loses (<em>32</em>).", "Fix two: also train on sparse scans. Now it rescues more real cars than it loses."], [85.92, 100.35, "Against LMD-lite (no relative support): relative support helps more on clean scans, but at 16 lines LMD-lite never broke and matches the best fix.", "Against L M D light, the same features without relative support: it helps on clean scans, but at sixteen lines L M D light never broke, and it matches the best fix."], [101.21, 110.72, "The honest result: relative support helps on clean data; under sparse LiDAR it adds little over LMD-lite.", "The honest result: relative support helps on clean data, but under sparse lidar it adds little over L M D light."], [111.52, 117.4, null, "A trust signal is only as good as its definition of normal."]];
+  const CHAPTERS = [
+    [0, "Intro"], [9, "The sensor"], [21, "Cheaper sensor"], [33, "Car A"], [47, "The monitor"],
+    [62, "Car C"], [76, "Across the test set"], [96, "Fix 1: density-aware"],
+    [118, "Fix 2: sparse-trained"], [136, "LMD-lite baseline"], [158, "Scoreboard"], [172, "Takeaway"]
+  ];
+  // [start, end, caption HTML (null = no caption), spoken line]. docs/VIDEO_SCRIPT.md mirrors this table.
+  const CAPTIONS = [
+    [1, 8.5, null, "When the LiDAR gets cheaper, what should a self-driving car still trust?"],
+    [9, 15, "A 64-line LiDAR sees this street as <b>112,644</b> points.", "A sixty-four line LiDAR sees this street as a hundred and twelve thousand points."],
+    [15, 21, "A frozen VoxelNeXt detector puts a box on every car it finds.", "A frozen VoxelNeXt detector puts a box on every car it finds."],
+    [21.5, 27, "Now swap in a cheaper <em>16-line</em> sensor.", "Now swap in a cheaper, sixteen-line sensor."],
+    [27, 33, "Three of every four laser rings are gone. <b>27,975</b> points left.", "Three of every four laser rings are gone. Twenty-eight thousand points left."],
+    [33.5, 38.5, "Zoom in on one real car, 12.8 metres away.", "Let's zoom in on one real car, about thirteen metres away."],
+    [38.5, 43.5, "Its box held <b>1,069</b> points. Now it holds <em>94</em>.", "Its box held over a thousand points. Now, ninety-four."],
+    [43.5, 47.3, "The detector barely blinks: 0.92 → 0.88. And the box is still correct.", "The detector barely blinks. And the box is still correct."],
+    [47.5, 53, "My monitor asks: does this box have the points a real car here should?", "My monitor asks: does this box have the points a real car here should?"],
+    [53, 59, "Expected about 810. It has 94. That looks like a false positive.", "Expected: about eight hundred. It has ninety-four. That looks like a false positive."],
+    [59, 61.8, "So it <em>throws away a real car</em>.", "So it throws away a real car."],
+    [62.5, 67, "It also works the other way. Car C is 22.9 metres away.", "It also works the other way. Car C is twenty-three metres away."],
+    [67, 72, "Far cars are expected to be sparse, so its 111 points still look normal.", "Far cars are expected to be sparse, so its points still look normal."],
+    [72, 76, "Confidence alone would drop it (0.57). The monitor <i>keeps it</i>.", "Confidence alone would drop it. The monitor keeps it."],
+    [76.5, 82, "Across the test set at 16 lines: <em>118</em> real cars lost, <i>60</i> rescued.", "Across the test set: a hundred and eighteen real cars lost, sixty rescued."],
+    [82, 90, "Every sparse car looks under-supported: correct boxes slide to −1.38, beside false positives at −1.98.", "Every sparse car now looks under-supported. Correct boxes slide to minus one point four, right beside the false positives."],
+    [90.5, 96, "The problem is the definition of “normal”: it was learned on clean scans only.", "The problem is the definition of normal. It was learned on clean scans only."],
+    [96.5, 102, "Fix one: learn what a real car looks like at <i>every density</i>.", "Fix one: learn what a real car looks like at every density."],
+    [102, 107.8, "Car A's support moves from −2.13 to −0.65: normal for a sparse scan.", "Car A's support moves from minus two to minus point six. Normal, for a sparse scan."],
+    [107.8, 113.5, "Now the monitor <i>keeps it</i>. Across the test set: 57 lost, 42 rescued.", "Now the monitor keeps it. Across the test set: fifty-seven lost, forty-two rescued."],
+    [113.5, 118.8, "Extra errors fall from +6.0 to +1.6 points, and the interval includes zero.", "Extra errors fall from six points to one point six, and the interval includes zero."],
+    [119, 124, "Fix two: also train the monitor on <i>sparse scans</i>.", "Fix two: also train the monitor on sparse scans."],
+    [124, 130, "Car A's trust jumps to 0.91: rank 352 of 9,843 boxes, the top 4%.", "Car A's trust jumps to zero point nine. It's now in the top four percent of boxes."],
+    [130, 136, "It now rescues more real cars than it loses: <i>37</i> against <em>32</em>.", "Now it rescues more real cars than it loses: thirty-seven against thirty-two."],
+    [136.5, 142, "How does this compare with LMD-lite: the same features, <b>without relative support</b>?", "How does this compare with L M D light: the same features, without relative support?"],
+    [142, 149, "On clean scans, relative support helps: −1.65 pp vs confidence, against −0.92 pp for LMD-lite.", "On clean scans, relative support does help. It cuts errors almost twice as much as L M D light."],
+    [149, 158, "At 16 lines, LMD-lite never broke (+0.2 pp). Trained on sparse scans, it about matches the best fix.", "At sixteen lines, L M D light never broke. Trained on sparse scans, it about matches the best fix."],
+    [158.5, 165, "Everything at 16 lines: only the clean-normal monitor breaks, and both fixes repair it.", "Here's everything at sixteen lines. Only the clean-normal monitor breaks, and both fixes repair it."],
+    [165, 171.5, "The honest result: relative support helps on clean scans; on sparse scans it adds little over LMD-lite.", "The honest result: relative support helps on clean scans, but on sparse scans, it adds little over L M D light."],
+    [173, 181, null, "A trust signal is only as good as its definition of normal. The code is on GitHub."]
+  ];
+
+  // ---------- Audio: browser voice narration + Web Audio sound design ----------
+  const audio = { narrate: true, sfx: true, ctx: null, master: null, pad: null, voice: null };
+  function pickVoice() {
+    if (!("speechSynthesis" in window)) return;
+    const vs = speechSynthesis.getVoices().filter((v) => /^en/i.test(v.lang));
+    const pref = [/natural/i, /aria|jenny|guy|davis/i, /google us english/i, /google uk english/i, /samantha|daniel/i];
+    for (const re of pref) { const v = vs.find((x) => re.test(x.name)); if (v) { audio.voice = v; return; } }
+    audio.voice = vs[0] || null;
+  }
+  if ("speechSynthesis" in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+  // Recorded neural-voice clips (audio/voice.json, made by scripts/make_demo_voice.py); browser voice is only a fallback
+  const VOICE_DIR = "audio_short/";
+  const clips = [];
+  fetch(VOICE_DIR + "voice.json").then((r) => (r.ok ? r.json() : null)).then((v) => {
+    if (!v) return;
+    v.cues.forEach((c) => { const el = new Audio(VOICE_DIR + c.file); el.preload = "auto"; clips.push({ start: c.start, end: c.start + c.seconds, el }); });
+  }).catch(() => {});
+  function stopClips() { clips.forEach((c) => { if (!c.el.paused) c.el.pause(); }); }
+  function playClip(c, offset) {
+    if (!audio.narrate) return;
+    stopClips();
+    try { c.el.currentTime = Math.max(0, offset); } catch (e) { /* not loaded yet */ }
+    const p = c.el.play(); if (p && p.catch) p.catch(() => {});
+  }
+  function voiceCross(a, b) {
+    if (clips.length) { clips.forEach((c) => { if (c.start > a && c.start <= b) playClip(c, b - c.start); }); return; }
+    SHORT_CAPS.forEach((c) => { if (c[0] > a && c[0] <= b) say(c[3]); });
+  }
+  function resumeVoice() {
+    const c = clips.find((x) => P > x.start + 0.05 && P < x.end - 0.3);
+    if (c) playClip(c, t - c.start);
+  }
+  function say(text) {
+    if (!audio.narrate || !("speechSynthesis" in window)) return;
+    const u = new SpeechSynthesisUtterance(text.replace(/LiDAR/g, "lidar").replace(/VoxelNeXt/g, "Voxel Next"));
+    if (audio.voice) u.voice = audio.voice;
+    u.rate = 1.04; u.pitch = 1; u.volume = 1;
+    speechSynthesis.speak(u);
+  }
+  function hush() { if ("speechSynthesis" in window) speechSynthesis.cancel(); stopClips(); }
+  function initAudio() {
+    if (audio.ctx) { audio.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    const ctx = new AC(), master = ctx.createGain(), comp = ctx.createDynamicsCompressor();
+    master.gain.value = 0.9; master.connect(comp); comp.connect(ctx.destination);
+    // Ambient pad: two detuned saws through a slowly breathing low-pass
+    const padGain = ctx.createGain(); padGain.gain.value = 0;
+    const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 420; lp.Q.value = 0.7;
+    [55, 82.41, 110.3].forEach((f, i) => { const o = ctx.createOscillator(); o.type = i === 2 ? "sine" : "sawtooth"; o.frequency.value = f; o.detune.value = (i - 1) * 7; o.connect(lp); o.start(); });
+    const lfo = ctx.createOscillator(), lfoG = ctx.createGain(); lfo.frequency.value = 0.07; lfoG.gain.value = 160; lfo.connect(lfoG); lfoG.connect(lp.frequency); lfo.start();
+    lp.connect(padGain); padGain.connect(master);
+    Object.assign(audio, { ctx, master, pad: padGain });
+  }
+  function padTo(v) { if (audio.ctx) audio.pad.gain.setTargetAtTime(audio.sfx ? v : 0, audio.ctx.currentTime, 0.6); }
+  function tone(freq, at, dur, type = "sine", gain = 0.08, glideTo = null) {
+    const ctx = audio.ctx; if (!ctx || !audio.sfx) return;
+    const o = ctx.createOscillator(), g = ctx.createGain(), t0 = ctx.currentTime + at;
+    o.type = type; o.frequency.setValueAtTime(freq, t0);
+    if (glideTo) o.frequency.exponentialRampToValueAtTime(glideTo, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(gain, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(audio.master); o.start(t0); o.stop(t0 + dur + 0.05);
+  }
+  function sweep(dur) {
+    const ctx = audio.ctx; if (!ctx || !audio.sfx) return;
+    const n = ctx.createBufferSource(), b = ctx.createBuffer(1, ctx.sampleRate * dur, ctx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    n.buffer = b;
+    const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = 6;
+    const g = ctx.createGain(), t0 = ctx.currentTime;
+    bp.frequency.setValueAtTime(260, t0); bp.frequency.exponentialRampToValueAtTime(2400, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.06, t0 + 0.4); g.gain.setValueAtTime(0.06, t0 + dur - 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    n.connect(bp); bp.connect(g); g.connect(audio.master); n.start(t0);
+  }
+  // Falling points: a rain of short descending blips spread over the drop
+  function rain(dur, count) {
+    for (let i = 0; i < count; i++) {
+      const at = (i / count) * dur * (0.85 + Math.random() * 0.15), f = 1800 - (i / count) * 1300 + Math.random() * 200;
+      tone(f, at, 0.09, "sine", 0.03, f * 0.6);
+    }
+  }
+  const SFX = [
+    [0.3, () => sweep(6.2)],
+    [10, () => { tone(660, 0, 0.25, "triangle", 0.05); tone(990, 0.08, 0.3, "triangle", 0.035); }],
+    [23, () => rain(7, 46)],
+    [33, () => tone(220, 0, 1.2, "sine", 0.05, 440)],
+    [38.5, () => rain(4.5, 30)],
+    [54, () => { tone(392, 0, 0.5, "triangle", 0.09); tone(294, 0.28, 0.9, "triangle", 0.09); }],
+    [62, () => tone(180, 0, 1.0, "sine", 0.05, 360)],
+    [64, () => rain(3.5, 22)],
+    [71, () => { tone(440, 0, 0.35, "triangle", 0.08); tone(659, 0.18, 0.7, "triangle", 0.08); }],
+    [77, () => { tone(330, 0, 0.3, "sine", 0.05); tone(247, 0.5, 0.3, "sine", 0.05); }],
+    [96, () => tone(180, 0, 1.0, "sine", 0.05, 360)],
+    [99.5, () => tone(330, 0, 1.6, "sine", 0.05, 440)],
+    [105, () => { tone(440, 0, 0.35, "triangle", 0.08); tone(659, 0.18, 0.7, "triangle", 0.08); }],
+    [108.5, () => tone(330, 0, 0.3, "sine", 0.05)],
+    [121, () => tone(392, 0, 1.4, "sine", 0.05, 784)],
+    [126, () => tone(392, 0, 0.3, "sine", 0.05)],
+    [136.5, () => tone(220, 0, 0.6, "sine", 0.05)],
+    [142, () => tone(294, 0, 0.4, "sine", 0.05)],
+    [149, () => tone(370, 0, 0.4, "sine", 0.05)],
+    [158.5, () => [0, 1, 2, 3, 4, 5].forEach((i) => tone(330 + i * 40, i * 0.45, 0.25, "sine", 0.04))],
+    [172, () => [220, 277.2, 329.6, 440].forEach((f, i) => tone(f, i * 0.06, 3.2, "sine", 0.05))]
+  ];
+  function crossed(a, b) {
+    voiceCross(a, b);
+    SFX.forEach(([s, fn]) => { if (!inCut(s)) return; const ps = playT(s); if (ps > a && ps <= b) fn(); });
+  }
+  const $ = (id) => document.getElementById(id);
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const seg = (t, a, b) => clamp((t - a) / (b - a));
+  const ease = (x) => x * x * (3 - 2 * x);
+  const lerp = (a, b, x) => a + (b - a) * x;
+  const fmt = (n) => Math.round(n).toLocaleString("en-US");
+  const sgn = (v) => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(2);
+
+  // ---------- Stage sizing ----------
+  const stage = $("stage");
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setClearColor(0x070b16, 1);
+  stage.prepend(renderer.domElement);
+  const camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.1, 400);
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0x070b16, 45, 110);
+  let W = 1600, H = 900;
+  function resize() {
+    const vw = window.innerWidth, vh = window.innerHeight;
+    W = Math.min(vw, vh * 16 / 9); H = W * 9 / 16;
+    stage.style.width = W + "px"; stage.style.height = H + "px";
+    document.documentElement.style.setProperty("--u", (W / 100) + "px");
+    renderer.setSize(W, H, false);
+    renderer.domElement.style.width = W + "px"; renderer.domElement.style.height = H + "px";
+    pointMat.forEach((m) => (m.uniforms.uScale.value = H / 900 * renderer.getPixelRatio()));
+  }
+
+  // ---------- Coordinates: LiDAR (x fwd, y left, z up) -> three (x, z, -y) ----------
+  const L = (x, y, z) => new THREE.Vector3(x, z, -y);
+
+  // ---------- Point material ----------
+  const vert = `
+    attribute float aRing; attribute float aFlag;
+    uniform float uDrop, uSweep, uHi, uOpacity, uScale;
+    uniform vec3 uHiColor;
+    varying vec3 vColor; varying float vAlpha;
+    void main() {
+      float kept = mod(aFlag, 2.0);
+      float in1 = mod(floor(aFlag / 2.0), 2.0);
+      float in2 = floor(aFlag / 4.0);
+      float inside = mix(in1, in2 * kept, step(0.5, uDrop));
+      vec3 p = position;
+      float ang = (atan(p.z, p.x) + 3.14159265) / 6.2831853;
+      float reveal = smoothstep(uSweep, uSweep - 0.015, ang);
+      float delay = fract(aRing * 0.6180339) * 0.45;
+      float d = clamp((uDrop * 1.45 - delay) / 0.9, 0.0, 1.0) * (1.0 - kept);
+      p.y -= d * d * 3.0;
+      float h = clamp((position.y + 1.9) / 3.2, 0.0, 1.0);
+      float dist = length(position.xz);
+      vec3 c = mix(vec3(0.15, 0.30, 0.52), vec3(0.72, 0.86, 1.0), h);
+      c = mix(c, vec3(0.42, 0.5, 0.62), smoothstep(25.0, 45.0, dist) * 0.5);
+      c = mix(c, vec3(1.0, 0.45, 0.3), d * 0.8);
+      float hi = uHi * inside;
+      c = mix(c, uHiColor, hi);
+      vColor = c;
+      vAlpha = reveal * (1.0 - d) * uOpacity * (0.62 + 0.38 * h + hi * 0.4);
+      vec4 mv = modelViewMatrix * vec4(p, 1.0);
+      gl_PointSize = clamp((2.0 + hi * 2.0) * uScale * 30.0 / -mv.z, 1.6 * uScale, 8.0 * uScale);
+      gl_Position = projectionMatrix * mv;
+    }`;
+  const frag = `
+    varying vec3 vColor; varying float vAlpha;
+    void main() {
+      vec2 q = gl_PointCoord - 0.5; float r = length(q);
+      if (r > 0.5) discard;
+      gl_FragColor = vec4(vColor, vAlpha * smoothstep(0.5, 0.15, r));
+    }`;
+  const pointMat = [];
+  function makePoints(buf) {
+    const n = buf.byteLength / 8, dv = new DataView(buf);
+    const pos = new Float32Array(n * 3), ring = new Float32Array(n), flag = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const o = i * 8, x = dv.getInt16(o, true) / 100, y = dv.getInt16(o + 2, true) / 100, z = dv.getInt16(o + 4, true) / 100;
+      pos[i * 3] = x; pos[i * 3 + 1] = z; pos[i * 3 + 2] = -y;
+      ring[i] = dv.getUint8(o + 6); flag[i] = dv.getUint8(o + 7);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    g.setAttribute("aRing", new THREE.BufferAttribute(ring, 1));
+    g.setAttribute("aFlag", new THREE.BufferAttribute(flag, 1));
+    const m = new THREE.ShaderMaterial({
+      vertexShader: vert, fragmentShader: frag, transparent: true, depthWrite: false,
+      uniforms: { uDrop: { value: 0 }, uSweep: { value: 1.1 }, uHi: { value: 0 }, uOpacity: { value: 1 },
+        uScale: { value: 1 }, uHiColor: { value: new THREE.Color(0x5aa9ff) } }
+    });
+    pointMat.push(m);
+    const pts = new THREE.Points(g, m); pts.frustumCulled = false;
+    return pts;
+  }
+
+  // ---------- Boxes ----------
+  function makeBox(b, color, opacity, faces) {
+    const [x, y, z, l, w, h, yaw] = b;
+    const grp = new THREE.Group();
+    const geo = new THREE.BoxGeometry(1, 1, 1); // unit box, sized by scale so poses can morph
+    const edge = new THREE.LineSegments(new THREE.EdgesGeometry(geo),
+      new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthWrite: false }));
+    grp.add(edge);
+    if (faces) {
+      const f = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.12, depthWrite: false }));
+      grp.add(f); grp.userData.face = f;
+    }
+    grp.userData.edge = edge;
+    grp.position.copy(L(x, y, z)); grp.rotation.y = yaw; grp.scale.set(l, h, w);
+    return grp;
+  }
+  // Glide a box from one detection pose to another (the same car's clean and 16-line boxes differ slightly)
+  function poseBox(grp, b0, b1, k) {
+    const m = (i) => lerp(b0[i], b1[i], k);
+    let dy = b1[6] - b0[6];
+    while (dy > Math.PI / 2) dy -= Math.PI; // boxes look the same after a half turn
+    while (dy < -Math.PI / 2) dy += Math.PI;
+    grp.position.copy(L(m(0), m(1), m(2))); grp.scale.set(m(3), m(5), m(4)); grp.rotation.y = b0[6] + dy * k;
+  }
+  function setBox(grp, color, opacity) {
+    grp.userData.edge.material.color.set(color); grp.userData.edge.material.opacity = opacity;
+    if (grp.userData.face) { grp.userData.face.material.color.set(color); grp.userData.face.material.opacity = opacity * 0.14; }
+    grp.visible = opacity > 0.01;
+  }
+
+  // ---------- Static scene dressing ----------
+  const dress = new THREE.Group(); scene.add(dress);
+  [10, 20, 30, 40].forEach((r) => {
+    const g = new THREE.BufferGeometry().setFromPoints(
+      Array.from({ length: 129 }, (_, i) => { const a = i / 128 * Math.PI * 2; return new THREE.Vector3(Math.cos(a) * r, -1.75, Math.sin(a) * r); }));
+    dress.add(new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0x2a3a5c, transparent: true, opacity: 0.55 })));
+  });
+  const ego = makeBox([0, 0, -0.9, 4.2, 1.8, 1.5, 0], 0xe9eef8, 0.5, false); dress.add(ego);
+  const beamGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(46, 0, 0)]);
+  const beam = new THREE.Line(beamGeo, new THREE.LineBasicMaterial({ color: 0x5aa9ff, transparent: true, opacity: 0.9 }));
+  beam.position.y = -0.2; scene.add(beam);
+
+  // ---------- State ----------
+  let meta = null, A = null, C = null, V = null;
+  let P = 4.8, t = storyT(4.8), playing = false, ready = false, last = performance.now();
+
+  // ---------- Camera path ----------
+  const CA = new THREE.Vector3(14, 0, 0);
+  const pose = (p, l) => ({ p, l });
+  function orbitWide(t) {
+    const a = -2.5 + t * 0.035, r = lerp(46, 34, ease(seg(t, 0, 10))), h = lerp(36, 17, ease(seg(t, 0, 12)));
+    return pose(new THREE.Vector3(CA.x + Math.cos(a) * r, h, CA.z + Math.sin(a) * r), CA.clone());
+  }
+  function onCarA(t) {
+    const target = L(11.3, -6.03, -0.9);
+    const a = 2.25 + (t - 37) * 0.012;
+    return pose(new THREE.Vector3(target.x + Math.cos(a) * 9.5, 4.6 - (t - 37) * 0.03, target.z + Math.sin(a) * 9.5), target);
+  }
+  function onCarC(t) {
+    const target = L(19.62, 11.84, -0.9);
+    const a = -2.55 + (t - 62) * 0.012;
+    return pose(new THREE.Vector3(target.x + Math.cos(a) * 11, 5.2, target.z + Math.sin(a) * 11), target);
+  }
+  function highC(t) {
+    const c = new THREE.Vector3(16, 0, -2), a = -2.0 + (t - 76) * 0.02;
+    return pose(new THREE.Vector3(c.x + Math.cos(a) * 30, 34, c.z + Math.sin(a) * 30), c);
+  }
+  function onCarA2(t) {
+    const target = L(11.3, -6.03, -0.9);
+    const a = 2.05 + (t - 96) * 0.008;
+    return pose(new THREE.Vector3(target.x + Math.cos(a) * 9.8, 4.9, target.z + Math.sin(a) * 9.8), target);
+  }
+  function wideA(t) {
+    const c = new THREE.Vector3(15, 0, 3), a = 1.15 + (t - 136) * 0.012;
+    return pose(new THREE.Vector3(c.x + Math.cos(a) * 34, 31, c.z + Math.sin(a) * 34), c);
+  }
+  const PHASES = [
+    { a: 0, f: orbitWide, tr: 0 },
+    { a: 33, f: onCarA, tr: 4.5 },
+    { a: 62, f: onCarC, tr: 0 },
+    { a: 76, f: highC, tr: 5 },
+    { a: 95.5, f: onCarA2, tr: 0 },
+    { a: 136, f: wideA, tr: 5 },
+  ];
+  function camAt(t) {
+    let i = 0; while (i + 1 < PHASES.length && t >= PHASES[i + 1].a) i++;
+    const ph = PHASES[i], cur = ph.f(t);
+    if (i > 0 && ph.tr > 0 && t < ph.a + ph.tr) {
+      const prev = PHASES[i - 1].f(t), k = ease(seg(t, ph.a, ph.a + ph.tr));
+      return pose(prev.p.clone().lerp(cur.p, k), prev.l.clone().lerp(cur.l, k));
+    }
+    return cur;
+  }
+
+  // ---------- SVG helpers ----------
+  const NS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent && parent.appendChild(e); return e; }
+
+  // Gauge: s from -3.5 to +1
+  const G = $("gauge"), gx = (v) => 10 + (v + 3.5) / 4.5 * 280;
+  el("rect", { x: gx(-3.5), y: 22, width: gx(-1.5) - gx(-3.5), height: 14, fill: "#FF6B5A", opacity: 0.28, rx: 2 }, G);
+  el("rect", { x: gx(-1.5), y: 22, width: gx(1) - gx(-1.5), height: 14, fill: "#5AA9FF", opacity: 0.16, rx: 2 }, G);
+  const fpLine = el("line", { x1: gx(-1.98), x2: gx(-1.98), y1: 18, y2: 40, stroke: "#FF6B5A", "stroke-width": 2 }, G);
+  el("line", { x1: gx(0), x2: gx(0), y1: 18, y2: 40, stroke: "#5AA9FF", "stroke-width": 2 }, G);
+  const t1 = el("text", { x: gx(-1.98), y: 56, "text-anchor": "middle", fill: "#FF8A7A", "font-size": 11, "font-family": "JetBrains Mono, monospace" }, G); t1.textContent = "false positives";
+  const t2 = el("text", { x: gx(-1.98), y: 69, "text-anchor": "middle", fill: "#8E9AB3", "font-size": 10, "font-family": "JetBrains Mono, monospace" }, G); t2.textContent = "avg −1.98";
+  const t3 = el("text", { x: gx(0), y: 56, "text-anchor": "middle", fill: "#8CC2FF", "font-size": 11, "font-family": "JetBrains Mono, monospace" }, G); t3.textContent = "real cars";
+  const t4 = el("text", { x: gx(0), y: 69, "text-anchor": "middle", fill: "#8E9AB3", "font-size": 10, "font-family": "JetBrains Mono, monospace" }, G); t4.textContent = "avg 0";
+  const marker = el("g", {}, G);
+  el("path", { d: "M -7 0 L 7 0 L 0 11 Z", fill: "#E9EEF8" }, marker);
+  el("line", { x1: 0, x2: 0, y1: 11, y2: 38, stroke: "#E9EEF8", "stroke-width": 2.5 }, marker);
+
+  // Lost vs rescued
+  const SL = $("svgLost");
+  const lostBar = el("rect", { x: 70, y: 18, height: 30, width: 0, fill: "#FF9B42", rx: 3 }, SL);
+  const resBar = el("rect", { x: 70, y: 66, height: 30, width: 0, fill: "#5AA9FF", rx: 3 }, SL);
+  const lb = el("text", { x: 0, y: 38, "font-size": 13 }, SL); lb.textContent = "lost";
+  const rb = el("text", { x: 0, y: 86, "font-size": 13 }, SL); rb.textContent = "rescued";
+  const lv = el("text", { x: 74, y: 38, "font-size": 15, "font-weight": 600 }, SL);
+  const rv = el("text", { x: 74, y: 86, "font-size": 15, "font-weight": 600 }, SL);
+
+  // Shift strip: -2.5 .. +0.5
+  const SS = $("svgShift"), sx = (v) => 14 + (v + 2.5) / 3 * 252;
+  el("line", { x1: sx(-2.5), x2: sx(0.5), y1: 62, y2: 62, stroke: "#3A4A6C", "stroke-width": 2 }, SS);
+  [-2, -1, 0].forEach((v) => {
+    el("line", { x1: sx(v), x2: sx(v), y1: 58, y2: 66, stroke: "#3A4A6C", "stroke-width": 2 }, SS);
+    const tx = el("text", { x: sx(v), y: 112, "text-anchor": "middle", "font-size": 11, fill: "#8E9AB3" }, SS); tx.textContent = v === 0 ? "0" : "−" + Math.abs(v);
+  });
+  const fpDot = el("circle", { cx: sx(-1.98), cy: 62, r: 8, fill: "#FF6B5A" }, SS);
+  const fpL = el("text", { x: sx(-1.98), y: 40, "text-anchor": "middle", "font-size": 11, fill: "#FF8A7A" }, SS); fpL.textContent = "false pos. −1.98";
+  const ghost = el("circle", { cx: sx(0.03), cy: 62, r: 8, fill: "none", stroke: "#5AA9FF", "stroke-dasharray": "3 3", "stroke-width": 1.5 }, SS);
+  const cDot = el("circle", { cx: sx(0.03), cy: 62, r: 9, fill: "#5AA9FF" }, SS);
+  const cL = el("text", { x: sx(0.03), y: 92, "text-anchor": "middle", "font-size": 13, "font-weight": 600, fill: "#E9EEF8" }, SS);
+
+  // Fix bars: -1 .. +7 pp
+  const SF = $("svgFix"), fy0 = 14;
+  const fxs = (v) => 128 + v * 16; // 0 at x=128, +6 at 224
+  el("line", { x1: fxs(0), x2: fxs(0), y1: 6, y2: 112, stroke: "#8E9AB3", "stroke-width": 1.5 }, SF);
+  const FIX = [["clean “normal”", 6.0, "#FF9B42"], ["density-aware", 1.6, "#C9B27A"], ["+ sparse-trained", -0.5, "#5AA9FF"]];
+  const fixBars = FIX.map(([name, v, col], i) => {
+    const y = fy0 + i * 34;
+    const lab = el("text", { x: 0, y: y + 17, "font-size": 11, fill: "#8E9AB3" }, SF); lab.textContent = name;
+    const r = el("rect", { x: fxs(0), y, height: 22, width: 0, fill: col, rx: 3 }, SF);
+    const val = el("text", { x: fxs(0), y: y + 16, "font-size": 13, "font-weight": 600 }, SF);
+    return { r, val, v };
+  });
+
+  // Chapter buttons
+  const chapBox = $("chapters");
+  const chapBtns = CHAPTERS.map(([s, name], i) => {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = name;
+    b.addEventListener("click", () => { P = playT(s) + 0.01; t = storyT(P); if (!playing) render(); });
+    chapBox.appendChild(b); return b;
+  });
+
+  // ---------- Extended cut: stat panel, LMD-lite comparison, scoreboard (built from variants.json) ----------
+  const LABELS = {
+    native: ["Confidence alone", "detector score"],
+    lmd_lite: ["LMD-lite", "no relative support"],
+    lmd_lite_mixed: ["LMD-lite, sparse-trained", "no relative support"],
+    proposed: ["Relative support, clean “normal”", "registered monitor"],
+    mixed_anchor: ["Fix 1: density-aware “normal”", "clean-trained monitor"],
+    mixed_anchor_mixed: ["Fix 2: density-aware + sparse-trained", "best at 16 lines"]
+  };
+  const pp = (v, d = 1) => (v > 0.005 ? "+" : v < -0.005 ? "−" : "") + Math.abs(v).toFixed(d);
+  const ci = (c) => `[${pp(c[0])}, ${pp(c[1])}]`;
+  let lmdGroups = [], boardRows = [];
+  function buildExtended() {
+    // LMD-lite comparison: same pp scale in both panels so bar lengths compare honestly
+    const S = $("svgLmd"), rows = ["lmd_lite", "lmd_lite_mixed", "proposed", "mixed_anchor_mixed"];
+    const cols = { lmd_lite: "#C9B27A", lmd_lite_mixed: "#E2D3A4", proposed: "#FF9B42", mixed_anchor_mixed: "#5AA9FF" };
+    const panels = [["clean", "Clean scans", 238], ["lines_16", "16-line scans", 440]];
+    const px = 17, z0 = 3 * px; // axis from -3 to +8 pp, 17 px per point
+    rows.forEach((m, i) => {
+      const y = 44 + i * 46;
+      const SHORT = { lmd_lite: ["LMD-lite", "no relative support"], lmd_lite_mixed: ["LMD-lite", "sparse-trained"],
+        proposed: ["Relative support", "clean “normal”"], mixed_anchor_mixed: ["Fix 2", "density-aware + sparse"] };
+      const lab = el("text", { x: 0, y: y + 6, "font-size": 12.5 }, S); lab.textContent = SHORT[m][0];
+      const sub = el("text", { x: 0, y: y + 21, "font-size": 10.5, fill: "#8E9AB3" }, S); sub.textContent = SHORT[m][1];
+    });
+    lmdGroups = panels.map(([cond, title, x0]) => {
+      const g = el("g", {}, S);
+      const head = el("text", { x: x0, y: 14, "font-size": 12, "font-weight": 600, fill: "#8E9AB3" }, g); head.textContent = title.toUpperCase();
+      el("line", { x1: x0 + z0, x2: x0 + z0, y1: 24, y2: 224, stroke: "#8E9AB3", "stroke-width": 1.2 }, g);
+      [-2, 0, 2, 4, 6].forEach((v) => { const tx = el("text", { x: x0 + z0 + v * px, y: 234, "text-anchor": "middle", "font-size": 9.5, fill: "#8E9AB3" }, g); tx.textContent = v === 0 ? "0" : pp(v, 0); });
+      rows.forEach((m, i) => {
+        const r = V.conditions[cond].methods[m], y = 44 + i * 46, v = r.risk_minus_native_pp;
+        const xa = x0 + z0 + Math.min(0, v) * px, w = Math.abs(v) * px;
+        el("rect", { x: xa, y: y - 8, width: Math.max(w, 1.5), height: 18, fill: cols[m], rx: 3 }, g);
+        if (r.ci95_pp) el("line", { x1: x0 + z0 + r.ci95_pp[0] * px, x2: x0 + z0 + r.ci95_pp[1] * px, y1: y + 15, y2: y + 15, stroke: "#E9EEF8", "stroke-width": 1.4, opacity: 0.7 }, g);
+        const val = el("text", { x: v >= 0 ? xa + w + 5 : xa - 5, y: y + 5.5, "text-anchor": v >= 0 ? "start" : "end", "font-size": 12, "font-weight": 600 }, g);
+        val.textContent = pp(v, 2);
+      });
+      return g;
+    });
+    // Scoreboard
+    const T = $("boardT"), L16 = V.conditions.lines_16;
+    T.innerHTML = "<thead><tr><th>Monitor</th><th>Car A</th><th>Car C</th><th class='num'>Lost</th><th class='num'>Rescued</th><th class='num'>Extra errors, pp [95% CI]</th><th class='num'>AURC</th></tr></thead>";
+    const tb = document.createElement("tbody"); T.appendChild(tb);
+    boardRows = ["native", "lmd_lite", "lmd_lite_mixed", "proposed", "mixed_anchor", "mixed_anchor_mixed"].map((m) => {
+      const r = L16.methods[m], tr = document.createElement("tr");
+      if (m === "proposed") tr.className = "bad";
+      if (m === "mixed_anchor_mixed") tr.className = "best";
+      const car = (c) => { const x = L16.cars[c].methods[m]; return `<span class="${x.accepted ? "k" : "d"}">${x.accepted ? "kept" : "dropped"}</span> <span class="sub">#${fmt(x.rank)}</span>`; };
+      const d = m === "native" ? "<span class='sub'>reference</span>" : `${pp(r.risk_minus_native_pp)} <span class="sub">${ci(r.ci95_pp)}</span>`;
+      tr.innerHTML = `<td>${LABELS[m][0]}<br><span class="sub">${LABELS[m][1]}</span></td><td>${car("A")}</td><td>${car("C")}</td>` +
+        `<td class="num">${m === "native" ? "–" : r.lost_vs_native}</td><td class="num">${m === "native" ? "–" : r.rescued_vs_native}</td>` +
+        `<td class="num">${d}</td><td class="num">${r.aurc.toFixed(4)}</td>`;
+      tb.appendChild(tr); return tr;
+    });
+  }
+  function renderExtended() {
+    const L16 = V.conditions.lines_16.methods;
+    // Stat panel: fix 1 (108-125) morphs into fix 2 (125-136)
+    show("stat", t >= 108 && t < 136);
+    const k = ease(seg(t, 125, 127)), a = L16.mixed_anchor, b = L16.mixed_anchor_mixed;
+    $("stTitle").textContent = (t < 125 ? "Fix 1" : "Fix 2") + " · across the test set · 16 lines";
+    $("stLost").textContent = fmt(lerp(a.lost_vs_native, b.lost_vs_native, k));
+    $("stRes").textContent = fmt(lerp(a.rescued_vs_native, b.rescued_vs_native, k));
+    $("stD").textContent = pp(lerp(a.risk_minus_native_pp, b.risk_minus_native_pp, k)) + " pp";
+    $("stCI").textContent = t < 125 ? `95% CI ${ci(a.ci95_pp)} · registered monitor: +6.0 pp`
+      : `95% CI ${ci(b.ci95_pp)} · AURC ${b.aurc.toFixed(4)} vs ${L16.native.aurc.toFixed(4)} for confidence`;
+    // LMD-lite comparison
+    show("lmd", t >= 137 && t < 158);
+    lmdGroups[0].style.opacity = ease(seg(t, 141.5, 143)); lmdGroups[1].style.opacity = ease(seg(t, 148.5, 150));
+    // Scoreboard
+    show("board", t >= 158.5 && t < 172);
+    boardRows.forEach((r, i) => (r.style.opacity = ease(seg(t, 158.5 + i * 0.45, 159 + i * 0.45))));
+  }
+
+  // ---------- Frame update ----------
+  function show(id, on) { $(id).classList.toggle("off", !on); }
+  function render() {
+    if (!ready) return;
+    // Which scan
+    const aOn = Math.max(1 - seg(t, 61, 62), seg(t, 95, 96.5)), cOn = seg(t, 62, 63.2) * (1 - seg(t, 95, 96.5));
+    A.pts.visible = aOn > 0.001; C.pts.visible = cOn > 0.001;
+    A.mat.uniforms.uOpacity.value = aOn; C.mat.uniforms.uOpacity.value = cOn;
+
+    // Intro sweep
+    const sweep = lerp(0, 1.03, seg(t, 0.3, 6.5));
+    A.mat.uniforms.uSweep.value = sweep;
+    beam.visible = t < 6.6; beam.rotation.y = -(sweep * Math.PI * 2 - Math.PI);
+    beam.material.opacity = 0.9 * (1 - seg(t, 6, 6.6));
+
+    // Ring drop, car A: drop 23-30, rewind 33-35.5, drop again 38.5-43
+    let dropA = ease(seg(t, 23, 30));
+    if (t >= 33) dropA = 1 - ease(seg(t, 33, 35.5));
+    if (t >= 38.5) dropA = ease(seg(t, 38.5, 43));
+    A.mat.uniforms.uDrop.value = dropA;
+    const dropC = t < 64 ? 0 : ease(seg(t, 64, 67.5));
+    C.mat.uniforms.uDrop.value = dropC;
+
+    // Highlights
+    const hiA = Math.max(seg(t, 35, 36.5) * (1 - seg(t, 61, 62)), seg(t, 96, 97.5) * (1 - seg(t, 136, 138)));
+    A.mat.uniforms.uHi.value = hiA;
+    const droppedA = t >= 54 && t < 105;
+    A.mat.uniforms.uHiColor.value.set(droppedA ? 0xff9b42 : 0x5aa9ff);
+    C.mat.uniforms.uHi.value = seg(t, 63, 64);
+
+    // Boxes
+    const boxesA = seg(t, 10, 12) * (1 - seg(t, 33, 35)) * aOn;
+    const otherBox = (o, drop, op) => {
+      if (o.a && o.b) { poseBox(o.g, o.a, o.b, drop); setBox(o.g, 0xc9d4ea, op); }
+      else setBox(o.g, 0xc9d4ea, op * (o.a ? 1 - drop : drop));
+    };
+    A.others.forEach((o) => otherBox(o, dropA, 0.32 * boxesA));
+    const heroA = Math.max(seg(t, 10, 12), 0) * aOn;
+    poseBox(A.heroClean, meta["001391"].hero.clean.box, meta["001391"].hero.lines_16.box, dropA);
+    setBox(A.heroClean, droppedA ? 0xff9b42 : 0x5aa9ff, heroA * (t < 33 ? 0.55 : 1));
+    setBox(A.heroSparse, 0x5aa9ff, 0);
+    C.others.forEach((o) => otherBox(o, dropC, 0.3 * cOn * (1 - seg(t, 62, 63))));
+    poseBox(C.heroClean, meta["007012"].hero.clean.box, meta["007012"].hero.lines_16.box, dropC);
+    setBox(C.heroClean, 0x5aa9ff, cOn);
+    setBox(C.heroSparse, 0x5aa9ff, 0);
+
+    // Camera
+    const cp = camAt(t);
+    camera.position.copy(cp.p); camera.lookAt(cp.l);
+
+    // Counter
+    const inA = aOn >= cOn;
+    const total = inA ? lerp(112644, 27975, dropA) : lerp(121904, 30738, dropC);
+    $("ptCount").textContent = fmt(total);
+    $("ptSub").textContent = (inA ? dropA : dropC) > 0.5 ? "16 laser rings (simulated)" : "64 laser rings";
+    show("counter", t > 8.5 && t < 158);
+
+    // Eyebrow
+    let ci = 0; while (ci + 1 < CHAPTERS.length && t >= CHAPTERS[ci + 1][0]) ci++;
+    $("chapNum").textContent = String(ci + 1).padStart(2, "0");
+    $("chapName").textContent = CHAPTERS[ci][1];
+    $("sceneInfo").textContent = inA ? "KITTI 001391 · VoxelNeXt" : "KITTI 007012 · VoxelNeXt";
+    $("foot").textContent = "Real data: KITTI frame " + (inA ? "001391" : "007012") + " (locked test set) · VoxelNeXt · registered 16-line simulation";
+    chapBtns.forEach((b, i) => b.classList.toggle("on", i === ci));
+    show("eyebrow", t > 8.5 && t < 172);
+
+    // Title / end
+    show("titleCard", t > 0.5 && t < 8.5);
+    show("endCard", t > 172);
+
+    // Car card
+    const cardA = (t >= 37 && t < 61.5) || (t >= 97 && t < 158), cardC = t >= 63 && t < 76;
+    show("carCard", cardA || cardC);
+    const carM = (car, m) => V.conditions.lines_16.cars[car].methods[m];
+    const fq = (q) => (q < 0.1 ? q.toFixed(3) : q.toFixed(2));
+    let showRows = false;
+    if (cardA || t < 62 || t >= 95) {
+      const k = dropA;
+      $("carName").textContent = "Car A"; $("carDist").textContent = "12.8 m away";
+      $("carPts").textContent = fmt(t < 38.5 ? 1069 : lerp(1069, 94, k));
+      $("carScore").textContent = (t < 38.5 ? 0.92 : lerp(0.916, 0.877, k)).toFixed(2);
+      // s = log(1 + points) - expected log support, so it moves with the points as they vanish
+      const kA = t < 38.5 ? 0 : k, nA = lerp(1069, 94, kA);
+      const s = Math.log(1 + nA) - lerp(Math.log(1070) - 0.271, Math.log(95) + 2.134, kA);
+      $("carS").textContent = sgn(s); marker.setAttribute("transform", `translate(${gx(s)},8)`);
+      $("expectLine").textContent = "A real car here should have ≈ 810 points";
+      show("gaugeWrap", true); $("gaugeWrap").hidden = false;
+      $("verdict").textContent = "DROPPED BY MONITOR"; $("verdict").className = "verdict drop fade" + (t >= 54 ? "" : " off"); $("verdict").hidden = t < 53.5;
+      let mon = "clean “normal”", q = carM("A", "proposed").q, rank = carM("A", "proposed").rank, mixRef = 0;
+      showRows = t >= 53.5;
+      if (t >= 95) {
+        $("carPts").textContent = "94"; $("carScore").textContent = "0.88";
+        const sMix = V.conditions.lines_16.cars.A.residual_mixed_anchor;
+        const s = lerp(-2.134, sMix, ease(seg(t, 99, 103)));
+        $("carS").textContent = sgn(s); marker.setAttribute("transform", `translate(${gx(s)},8)`);
+        mixRef = ease(seg(t, 99, 101));
+        $("expectLine").textContent = t >= 99 ? "“Normal” now learned at every density" : "A real car here should have ≈ 810 points";
+        const k1 = ease(seg(t, 103, 105)), k2 = ease(seg(t, 121, 124));
+        const p = carM("A", "proposed"), m1 = carM("A", "mixed_anchor"), m2 = carM("A", "mixed_anchor_mixed"), lm = carM("A", "lmd_lite");
+        if (t < 99) { mon = "clean “normal”"; }
+        else if (t < 118) { mon = "density-aware “normal”"; q = lerp(p.q, m1.q, k1); rank = lerp(p.rank, m1.rank, k1); }
+        else if (t < 136) { mon = "density-aware + sparse-trained"; q = lerp(m1.q, m2.q, k2); rank = lerp(m1.rank, m2.rank, k2); }
+        else { mon = "LMD-lite (no relative support)"; q = lm.q; rank = lm.rank; }
+        const kept = t >= 105;
+        $("verdict").textContent = t >= 136 ? "KEPT BY LMD-LITE" : (kept ? "KEPT BY MONITOR" : "DROPPED BY MONITOR");
+        $("verdict").className = "verdict fade " + (kept ? "keep" : "drop"); $("verdict").hidden = false;
+        $("gaugeWrap").hidden = t >= 136; show("gaugeWrap", t < 136);
+      }
+      // Gauge references follow the anchor: clean "normal" vs density-aware "normal" (16-line averages)
+      const fpAvg = lerp(-1.98, -1.78, mixRef);
+      fpLine.setAttribute("x1", gx(fpAvg)); fpLine.setAttribute("x2", gx(fpAvg));
+      t1.setAttribute("x", gx(fpAvg)); t2.setAttribute("x", gx(fpAvg));
+      t2.textContent = "avg " + sgn(fpAvg).replace(/0$/, ""); t4.textContent = mixRef > 0.5 ? "avg +0.01" : "avg 0";
+      $("carMon").textContent = mon; $("carQ").textContent = fq(q); $("carRank").textContent = fmt(rank);
+    } else {
+      $("carName").textContent = "Car C"; $("carDist").textContent = "22.9 m away";
+      $("carPts").textContent = fmt(lerp(283, 111, dropC));
+      $("carScore").textContent = lerp(0.84, 0.57, dropC).toFixed(2);
+      const nC = lerp(283, 111, dropC);
+      const s = Math.log(1 + nC) - lerp(Math.log(284) - 0.33, Math.log(112) + 0.60, dropC);
+      $("carS").textContent = sgn(s); marker.setAttribute("transform", `translate(${gx(s)},8)`);
+      $("expectLine").textContent = "A real car here should have ≈ 200 points";
+      show("gaugeWrap", true); $("gaugeWrap").hidden = false;
+      $("verdict").textContent = "RESCUED BY MONITOR"; $("verdict").className = "verdict keep fade" + (t >= 71 ? "" : " off"); $("verdict").hidden = t < 70.5;
+      showRows = t >= 70.5;
+      $("carMon").textContent = "clean “normal”"; $("carQ").textContent = fq(carM("C", "proposed").q); $("carRank").textContent = fmt(carM("C", "proposed").rank);
+      fpLine.setAttribute("x1", gx(-1.98)); fpLine.setAttribute("x2", gx(-1.98)); t1.setAttribute("x", gx(-1.98)); t2.setAttribute("x", gx(-1.98));
+      t2.textContent = "avg −1.98"; t4.textContent = "avg 0";
+    }
+    $("monRows").classList.toggle("open", showRows);
+
+    // 3D tag
+    const tagOn = (t >= 36 && t < 61.5) || (t >= 63.5 && t < 76) || (t >= 97 && t < 136);
+    show("tag", tagOn);
+    if (tagOn) {
+      const hb = inA ? A.heroClean : C.heroClean;
+      const v = hb.position.clone(); v.y += 1.3; v.project(camera);
+      const tg = $("tag");
+      tg.style.left = ((v.x + 1) / 2 * W) + "px"; tg.style.top = ((1 - v.y) / 2 * H) + "px";
+      if (inA) { tg.textContent = droppedA ? "CAR A · REAL CAR, DROPPED" : (t >= 95 ? "CAR A · KEPT" : "CAR A · CORRECT"); tg.className = "tag fade" + (droppedA ? " drop" : ""); }
+      else { tg.textContent = t >= 71 ? "CAR C · RESCUED" : "CAR C · CORRECT"; tg.className = "tag fade"; }
+    }
+
+    // Charts
+    show("charts", t >= 76.5 && t < 95.5);
+    const gl = ease(seg(t, 77, 80));
+    lostBar.setAttribute("width", 108 * gl); resBar.setAttribute("width", 108 * 60 / 118 * gl);
+    lv.setAttribute("x", 76 + 108 * gl); rv.setAttribute("x", 76 + 108 * 60 / 118 * gl);
+    lv.textContent = fmt(118 * gl); rv.textContent = fmt(60 * gl);
+    let cm = lerp(0.03, -1.38, ease(seg(t, 83, 86.5)));
+    cDot.setAttribute("cx", sx(cm)); cL.setAttribute("x", sx(cm)); cL.textContent = "real cars " + sgn(cm).replace(".00", ".0");
+    $("shiftNote").textContent = "clean-trained “normal” · 16-line scans";
+    show("chFix", false); renderExtended();
+    const fixK = [ease(seg(t, 91, 93)), ease(seg(t, 96, 98)), ease(seg(t, 99, 101))];
+    fixBars.forEach((fb, i) => {
+      const v = fb.v * fixK[i], x0 = Math.min(fxs(0), fxs(v)), w = Math.abs(fxs(v) - fxs(0));
+      fb.r.setAttribute("x", x0); fb.r.setAttribute("width", w);
+      fb.val.setAttribute("x", v >= 0 ? fxs(v) + 4 : fxs(v) - 4); fb.val.setAttribute("text-anchor", v >= 0 ? "start" : "end");
+      fb.val.textContent = fixK[i] > 0.02 ? (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(1) : "";
+      fb.val.style.display = v >= 0 ? "" : "none";
+      if (fb.v < 0) { fb.val.style.display = fixK[i] > 0.02 ? "" : "none"; fb.val.setAttribute("x", fxs(0) + 4); fb.val.setAttribute("text-anchor", "start"); }
+    });
+
+    // Caption
+    const cap = SHORT_CAPS.find(([a, b, html]) => html && P >= a && P < b);
+    const capEl = $("caption");
+    if (cap) { if (capEl.dataset.k !== String(cap[0])) { capEl.innerHTML = cap[2]; capEl.dataset.k = String(cap[0]); } capEl.classList.remove("off"); }
+    else capEl.classList.add("off");
+
+    // Controls
+    $("scrub").value = P;
+    const mm = (s) => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+    $("time").textContent = mm(P) + " / " + mm(DUR);
+    $("playBtn").textContent = playing ? "Pause" : "Play";
+
+    renderer.render(scene, camera);
+  }
+
+  let prevP = P, wasPlaying = false;
+  function loop(now) {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    if (playing) { P += dt; if (P >= DUR) { P = DUR; playing = false; } }
+    t = storyT(P);
+    // Fire narration and sound only on normal playback; any seek or pause silences the voice
+    if (playing && wasPlaying && P > prevP && P - prevP < 0.25) crossed(prevP, P);
+    else if (P !== prevP || playing !== wasPlaying) { hush(); if (playing) resumeVoice(); }
+    if (playing !== wasPlaying) padTo(playing ? 0.05 : 0);
+    prevP = P; wasPlaying = playing;
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  // ---------- Controls ----------
+  function play() {
+    if (!ready) return;
+    initAudio();
+    if ($("gate").style.display !== "none") P = 0;
+    t = storyT(P);
+    $("gate").style.display = "none"; playing = true;
+    prevP = P; wasPlaying = true; padTo(0.05);
+    crossed(P - 0.001, P); resumeVoice();
+  }
+  function toggle() { if (playing) playing = false; else play(); }
+  $("voiceBtn").addEventListener("click", () => { audio.narrate = !audio.narrate; $("voiceBtn").textContent = "Narration: " + (audio.narrate ? "on" : "off"); if (!audio.narrate) hush(); });
+  $("sfxBtn").addEventListener("click", () => { audio.sfx = !audio.sfx; $("sfxBtn").textContent = "Sound: " + (audio.sfx ? "on" : "off"); padTo(playing ? 0.05 : 0); });
+  $("gate").addEventListener("click", play);
+  $("playBtn").addEventListener("click", () => { if ($("gate").style.display !== "none") return play(); if (P >= DUR - 0.05) P = 0; toggle(); });
+  $("scrub").addEventListener("input", (e) => { $("gate").style.display = "none"; P = parseFloat(e.target.value); t = storyT(P); });
+  $("recBtn").addEventListener("click", () => document.body.classList.toggle("rec"));
+  window.addEventListener("keydown", (e) => {
+    if (e.target.tagName === "INPUT" && e.key !== " ") return;
+    if (e.key === " ") { e.preventDefault(); $("gate").style.display === "none" ? toggle() : play(); }
+    else if (e.key === "h" || e.key === "H") document.body.classList.toggle("rec");
+    else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      let ci = 0; while (ci + 1 < CHAPTERS.length && t >= CHAPTERS[ci + 1][0]) ci++;
+      const ni = e.key === "ArrowRight" ? Math.min(CHAPTERS.length - 1, ci + 1) : (t - CHAPTERS[ci][0] > 1.5 ? ci : Math.max(0, ci - 1));
+      P = playT(CHAPTERS[ni][0]) + 0.01; t = storyT(P); $("gate").style.display = "none";
+    }
+  });
+  window.addEventListener("resize", resize);
+
+  // ---------- Load data ----------
+  async function load(url) {
+    const r = await fetch(url); if (!r.ok) throw new Error(url + " " + r.status);
+    return r;
+  }
+  const unb64 = (txt) => { const bin = atob(txt.trim()); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; };
+  (async () => {
+    try {
+      resize();
+      const [m, bA, bC, vars] = await Promise.all([
+        load("scene.json").then((r) => r.json()),
+        load("scene_001391.b64.txt").then((r) => r.text()).then(unb64),
+        load("scene_007012.b64.txt").then((r) => r.text()).then(unb64),
+        load("variants.json").then((r) => r.json())
+      ]);
+      meta = m; V = vars; buildExtended();
+      const build = (id, buf) => {
+        const pts = makePoints(buf); scene.add(pts);
+        const h = meta[id].hero;
+        const heroClean = makeBox(h.clean.box, 0x5aa9ff, 1, true), heroSparse = makeBox(h.lines_16.box, 0x5aa9ff, 1, true);
+        scene.add(heroClean, heroSparse);
+        // Pair each clean detection with the nearest 16-line detection of the same car (centres within 2 m) so it can morph
+        const cl = meta[id].others.filter((o) => o.condition === "clean"), sp = meta[id].others.filter((o) => o.condition === "lines_16");
+        const used = new Set(), others = [];
+        cl.forEach((o) => {
+          let best = -1, bd = 2;
+          sp.forEach((q, j) => { const d = Math.hypot(o.box[0] - q.box[0], o.box[1] - q.box[1]); if (!used.has(j) && d < bd) { bd = d; best = j; } });
+          if (best >= 0) used.add(best);
+          const g = makeBox(o.box, 0xc9d4ea, 0.3, false); scene.add(g);
+          others.push({ g, a: o.box, b: best >= 0 ? sp[best].box : null, cond: "clean" });
+        });
+        sp.forEach((q, j) => { if (used.has(j)) return; const g = makeBox(q.box, 0xc9d4ea, 0.3, false); scene.add(g); others.push({ g, a: null, b: q.box, cond: "lines_16" }); });
+        return { pts, mat: pts.material, heroClean, heroSparse, others };
+      };
+      A = build("001391", bA); C = build("007012", bC);
+      resize(); ready = true;
+      $("playBig").textContent = "Play the 2-minute cut";
+      requestAnimationFrame(loop);
+    } catch (err) {
+      $("playBig").textContent = "Could not load the scans";
+      $("gate").querySelector(".k").textContent = String(err.message || err) + " · open this page through a web server, not as a file";
+    }
+  })();
+})();
+</script>

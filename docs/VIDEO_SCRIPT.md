@@ -62,3 +62,26 @@ on DROPPED (0:54); a rising one on RESCUED (1:11); soft tones as the charts buil
 
 Numbers on screen come from the locked VoxelNeXt test results; the 1:30 and 1:36 lines are the exploratory
 anchoring check, which the chart labels as exploratory.
+
+## Two-minute cut of the extended demo
+
+[demo/short.html](../demo/short.html) (1:57) plays the extended story through a time warp: each narrated section
+runs at 1.2 to 1.5x, and the stretches between sections fast-forward in short bridges whose speed eases in and
+out, so the 3D scene never jumps. It covers the failure, both fixes, LMD-lite and the scoreboard. One narration
+line per section (clips in `demo/audio_short/`, made with `python scripts/make_demo_voice.py --set short`). The
+spoken text spells LiDAR "lidar", VoxelNeXt "Voxel Next" and LMD-lite "L M D light" for pronunciation.
+
+| Time | Say |
+| --- | --- |
+| 0:00 | "When the lidar gets cheaper, what should a self-driving car still trust?" |
+| 0:06 | "A sixty-four line lidar, and a frozen Voxel Next detector that boxes every car." |
+| 0:15 | "Swap in a cheap sixteen-line sensor, and three of every four laser rings vanish." |
+| 0:23 | "This real car drops from over a thousand points to ninety-four. The detector is still sure." |
+| 0:32 | "My monitor expected about eight hundred points, sees ninety-four, calls it a false positive, and drops a real car." |
+| 0:42 | "Far cars are expected to be sparse, so this one gets rescued." |
+| 0:51 | "Across the test set: a hundred and eighteen real cars lost, sixty rescued. Normal was learned on clean scans only." |
+| 1:02 | "Fix one: learn normal at every density. Car A is kept, and extra errors fall from six points to one point six." |
+| 1:15 | "Fix two: also train on sparse scans. Now it rescues more real cars than it loses." |
+| 1:26 | "Against L M D light, the same features without relative support: it helps on clean scans, but at sixteen lines L M D light never broke, and it matches the best fix." |
+| 1:41 | "The honest result: relative support helps on clean data, but under sparse lidar it adds little over L M D light." |
+| 1:51 | "A trust signal is only as good as its definition of normal." |
