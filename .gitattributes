@@ -1,0 +1,6 @@
+# The pipeline checks SHA-256 hashes of these files, so they must keep LF line
+# endings on every platform (Windows core.autocrlf would otherwise change them).
+third_party/** text eol=lf
+third_party/*.bundle binary
+splits/** text eol=lf
+configs/** text eol=lf
