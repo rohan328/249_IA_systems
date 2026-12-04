@@ -1,0 +1,120 @@
+{
+ "voice": "en-US-AndrewNeural",
+ "rate": "+0%",
+ "cues": [
+  {
+   "start": 1,
+   "file": "line_00.mp3",
+   "text": "When the lidar gets cheaper, what should a self-driving car still trust?",
+   "seconds": 4.08
+  },
+  {
+   "start": 9,
+   "file": "line_01.mp3",
+   "text": "A sixty-four line lidar sees this street as a hundred and twelve thousand points.",
+   "seconds": 4.9
+  },
+  {
+   "start": 15,
+   "file": "line_02.mp3",
+   "text": "A frozen Voxel Next detector puts a box on every car it finds.",
+   "seconds": 4.32
+  },
+  {
+   "start": 21.5,
+   "file": "line_03.mp3",
+   "text": "Now swap in a cheaper, sixteen-line sensor.",
+   "seconds": 3.1
+  },
+  {
+   "start": 27,
+   "file": "line_04.mp3",
+   "text": "Three of every four laser rings are gone. Twenty-eight thousand points left.",
+   "seconds": 4.39
+  },
+  {
+   "start": 33.5,
+   "file": "line_05.mp3",
+   "text": "Let's zoom in on one real car, about thirteen metres away.",
+   "seconds": 3.67
+  },
+  {
+   "start": 38.5,
+   "file": "line_06.mp3",
+   "text": "Its box held over a thousand points. Now, ninety-four.",
+   "seconds": 4.27
+  },
+  {
+   "start": 43.5,
+   "file": "line_07.mp3",
+   "text": "The detector barely blinks. And the box is still correct.",
+   "seconds": 3.91
+  },
+  {
+   "start": 47.5,
+   "file": "line_08.mp3",
+   "text": "My monitor asks: does this box have the points a real car here should?",
+   "seconds": 4.13
+  },
+  {
+   "start": 53,
+   "file": "line_09.mp3",
+   "text": "Expected: about eight hundred. It has ninety-four. That looks like a false positive.",
+   "seconds": 5.52
+  },
+  {
+   "start": 59,
+   "file": "line_10.mp3",
+   "text": "So it throws away a real car.",
+   "seconds": 2.04
+  },
+  {
+   "start": 62.5,
+   "file": "line_11.mp3",
+   "text": "It also works the other way. Car C is twenty-three metres away.",
+   "seconds": 4.13
+  },
+  {
+   "start": 67,
+   "file": "line_12.mp3",
+   "text": "Far cars are expected to be sparse, so its points still look normal.",
+   "seconds": 4.2
+  },
+  {
+   "start": 72,
+   "file": "line_13.mp3",
+   "text": "Confidence alone would drop it. The monitor keeps it.",
+   "seconds": 3.29
+  },
+  {
+   "start": 76.5,
+   "file": "line_14.mp3",
+   "text": "Across the test set: a hundred and eighteen real cars lost, sixty-one rescued.",
+   "seconds": 5.3
+  },
+  {
+   "start": 82,
+   "file": "line_15.mp3",
+   "text": "Every sparse car now looks under-supported. Correct boxes slide to minus one point four, right beside the false positives.",
+   "seconds": 7.39
+  },
+  {
+   "start": 90.5,
+   "file": "line_16.mp3",
+   "text": "The problem is the definition of normal. It was learned on clean scans only.",
+   "seconds": 4.7
+  },
+  {
+   "start": 96,
+   "file": "line_17.mp3",
+   "text": "Learn what normal looks like at every density, and most of the damage is gone.",
+   "seconds": 4.49
+  },
+  {
+   "start": 104,
+   "file": "line_18.mp3",
+   "text": "A trust signal is only as good as its definition of normal. The code is on GitHub.",
+   "seconds": 5.14
+  }
+ ]
+}

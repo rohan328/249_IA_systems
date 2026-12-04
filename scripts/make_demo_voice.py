@@ -1,0 +1,79 @@
+"""Generate the demo narration with a Microsoft neural voice (edge-tts).
+
+Writes demo/audio/line_XX.mp3 plus demo/audio/voice.json (start time, text, duration).
+The start times and lines mirror the CAPTIONS table in demo/index.html and
+docs/VIDEO_SCRIPT.md. Spellings are adjusted only for pronunciation (LiDAR, VoxelNeXt).
+
+Note: the text of each line is sent to Microsoft's online text-to-speech service.
+
+Usage (from the project root):
+    python -m pip install edge-tts
+    python scripts/make_demo_voice.py --voice en-US-AndrewNeural
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+from pathlib import Path
+
+import edge_tts
+
+LINES = [
+    (1, "When the lidar gets cheaper, what should a self-driving car still trust?"),
+    (9, "A sixty-four line lidar sees this street as a hundred and twelve thousand points."),
+    (15, "A frozen Voxel Next detector puts a box on every car it finds."),
+    (21.5, "Now swap in a cheaper, sixteen-line sensor."),
+    (27, "Three of every four laser rings are gone. Twenty-eight thousand points left."),
+    (33.5, "Let's zoom in on one real car, about thirteen metres away."),
+    (38.5, "Its box held over a thousand points. Now, ninety-four."),
+    (43.5, "The detector barely blinks. And the box is still correct."),
+    (47.5, "My monitor asks: does this box have the points a real car here should?"),
+    (53, "Expected: about eight hundred. It has ninety-four. That looks like a false positive."),
+    (59, "So it throws away a real car."),
+    (62.5, "It also works the other way. Car C is twenty-three metres away."),
+    (67, "Far cars are expected to be sparse, so its points still look normal."),
+    (72, "Confidence alone would drop it. The monitor keeps it."),
+    (76.5, "Across the test set: a hundred and eighteen real cars lost, sixty-one rescued."),
+    (82, "Every sparse car now looks under-supported. Correct boxes slide to minus one point four, right beside the false positives."),
+    (90.5, "The problem is the definition of normal. It was learned on clean scans only."),
+    (96, "Learn what normal looks like at every density, and most of the damage is gone."),
+    (104, "A trust signal is only as good as its definition of normal. The code is on GitHub."),
+]
+
+
+async def render(text: str, path: Path, voice: str, rate: str, tries: int = 5) -> None:
+    for attempt in range(tries):
+        try:
+            await edge_tts.Communicate(text, voice, rate=rate).save(str(path))
+            return
+        except edge_tts.exceptions.EdgeTTSException:
+            if attempt == tries - 1:
+                raise
+            await asyncio.sleep(3 * (attempt + 1))
+
+
+def main() -> None:
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--voice", default="en-US-AndrewNeural")
+    cli.add_argument("--rate", default="+0%")
+    cli.add_argument("--output", type=Path, default=Path("demo/audio"))
+    cli.add_argument("--force", action="store_true", help="regenerate clips that already exist")
+    args = cli.parse_args()
+    args.output.mkdir(parents=True, exist_ok=True)
+    cues = []
+    for i, (start, text) in enumerate(LINES):
+        path = args.output / f"line_{i:02d}.mp3"
+        if args.force or not path.exists() or path.stat().st_size == 0:
+            asyncio.run(render(text, path, args.voice, args.rate))
+        seconds = path.stat().st_size * 8 / 48000  # edge-tts default: 48 kbit/s mono MP3
+        nxt = LINES[i + 1][0] if i + 1 < len(LINES) else 114
+        cues.append({"start": start, "file": path.name, "text": text, "seconds": round(seconds, 2)})
+        flag = "" if start + seconds <= nxt else f"  OVERRUNS next line by {start + seconds - nxt:.1f}s"
+        print(f"{start:6.1f}s  {seconds:4.1f}s  {path.name}{flag}")
+    (args.output / "voice.json").write_text(json.dumps({"voice": args.voice, "rate": args.rate, "cues": cues}, indent=1))
+
+
+if __name__ == "__main__":
+    main()
