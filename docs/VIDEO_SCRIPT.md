@@ -37,7 +37,7 @@ pronounces them correctly; say them the same way if you narrate yourself ("lie-d
 | 1:07 | Gauge stays in the real-car range; ≈ 200 points expected | "Far cars are expected to be sparse, so its points still look normal." |
 | 1:12 | RESCUED BY MONITOR; confidence 0.57 | "Confidence alone would drop it. The monitor keeps it." |
 | **Across the test set** | | |
-| 1:16 | Camera pulls back; bars 118 lost vs 61 rescued | "Across the test set: a hundred and eighteen real cars lost, sixty-one rescued." |
+| 1:16 | Camera pulls back; bars 118 lost vs 60 rescued | "Across the test set: a hundred and eighteen real cars lost, sixty rescued." |
 | 1:22 | Correct-box average slides 0 → −1.38, next to false positives at −1.98 | "Every sparse car now looks under-supported. Correct boxes slide to minus one point four, right beside the false positives." |
 | **The fix** | | |
 | 1:30 | Third chart appears | "The problem is the definition of normal. It was learned on clean scans only." |

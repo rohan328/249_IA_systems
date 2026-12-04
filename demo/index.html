@@ -189,7 +189,7 @@ body.rec { cursor: none; }
     [62.5, 67, "It also works the other way. Car C is 22.9 metres away.", "It also works the other way. Car C is twenty-three metres away."],
     [67, 72, "Far cars are expected to be sparse, so its 111 points still look normal.", "Far cars are expected to be sparse, so its points still look normal."],
     [72, 76, "Confidence alone would drop it (0.57). The monitor <i>keeps it</i>.", "Confidence alone would drop it. The monitor keeps it."],
-    [76.5, 82, "Across the test set at 16 lines: <em>118</em> real cars lost, <i>61</i> rescued.", "Across the test set: a hundred and eighteen real cars lost, sixty-one rescued."],
+    [76.5, 82, "Across the test set at 16 lines: <em>118</em> real cars lost, <i>60</i> rescued.", "Across the test set: a hundred and eighteen real cars lost, sixty rescued."],
     [82, 90, "Every sparse car looks under-supported: correct boxes slide to −1.38, beside false positives at −1.98.", "Every sparse car now looks under-supported. Correct boxes slide to minus one point four, right beside the false positives."],
     [90.5, 96, "The problem is the definition of “normal”: it was learned on clean scans only.", "The problem is the definition of normal. It was learned on clean scans only."],
     [96, 102.5, "Learn what normal looks like at every density and most of the damage is gone.", "Learn what normal looks like at every density, and most of the damage is gone."],
@@ -628,9 +628,9 @@ body.rec { cursor: none; }
     // Charts
     show("charts", t >= 76.5 && t < 102.8);
     const gl = ease(seg(t, 77, 80));
-    lostBar.setAttribute("width", 140 * gl); resBar.setAttribute("width", 140 * 61 / 118 * gl);
-    lv.setAttribute("x", 76 + 140 * gl); rv.setAttribute("x", 76 + 140 * 61 / 118 * gl);
-    lv.textContent = fmt(118 * gl); rv.textContent = fmt(61 * gl);
+    lostBar.setAttribute("width", 140 * gl); resBar.setAttribute("width", 140 * 60 / 118 * gl);
+    lv.setAttribute("x", 76 + 140 * gl); rv.setAttribute("x", 76 + 140 * 60 / 118 * gl);
+    lv.textContent = fmt(118 * gl); rv.textContent = fmt(60 * gl);
     let cm = lerp(0.03, -1.38, ease(seg(t, 83, 86.5)));
     cm = lerp(cm, 0.01, ease(seg(t, 92, 95.5)));
     cDot.setAttribute("cx", sx(cm)); cL.setAttribute("x", sx(cm)); cL.textContent = "real cars " + sgn(cm).replace(".00", ".0");

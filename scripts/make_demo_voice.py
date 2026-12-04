@@ -35,7 +35,7 @@ LINES = [
     (62.5, "It also works the other way. Car C is twenty-three metres away."),
     (67, "Far cars are expected to be sparse, so its points still look normal."),
     (72, "Confidence alone would drop it. The monitor keeps it."),
-    (76.5, "Across the test set: a hundred and eighteen real cars lost, sixty-one rescued."),
+    (76.5, "Across the test set: a hundred and eighteen real cars lost, sixty rescued."),
     (82, "Every sparse car now looks under-supported. Correct boxes slide to minus one point four, right beside the false positives."),
     (90.5, "The problem is the definition of normal. It was learned on clean scans only."),
     (96, "Learn what normal looks like at every density, and most of the damage is gone."),
