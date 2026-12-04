@@ -65,6 +65,10 @@ anchoring check, which the chart labels as exploratory.
 
 ## Two-minute cut of the extended demo
 
+**Rendered video:** [renders/short.mp4](../renders/short.mp4) (1:57, 1920×1080, 30 fps, H.264 + AAC narration).
+It was rendered frame by frame from `demo/short.html` by `scripts/render_demo_video.py` (on the `video-renderer`
+branch), so it needs no screen recording. The browser sound effects are not in the file; only the narration is.
+
 [demo/short.html](../demo/short.html) (1:57) plays the extended story through a time warp: each narrated section
 runs at 1.2 to 1.5x, and the stretches between sections fast-forward in short bridges whose speed eases in and
 out, so the 3D scene never jumps. It covers the failure, both fixes, LMD-lite and the scoreboard. One narration

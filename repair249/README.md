@@ -1,5 +1,7 @@
 # Project 249 AP evaluation repair
 
+> **Status (applied and executed).** The repair was applied to OpenPCDet as commit `70cbeaf` on the `project249` branch (see `docs/GPU_RUN.md`), `verify_gpu.py` passed, and `reevaluate.py` produced `artifacts/kitti_ap_corrected/`, the authoritative results. Corrected Moderate AP3D_R40 on clean input is 74.62 (VoxelNeXt) and 73.92 (PointPillars). The notes below were written before the run and are kept as the diagnosis record; statements such as "not yet known" or "HEAD 9007e4f" describe that moment.
+
 ## Confirmed cause
 Commit 92c0c8f27e065fd72a0b519d7e60d18409db71ff replaces the official overlap functions with broken CPU implementations. HEAD 9007e4f retains them.
 

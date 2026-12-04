@@ -2743,6 +2743,12 @@ Generated scientific tables follow docs/DATA_DICTIONARY.md. Every synthetic resu
 | `configs/pointpillars_kitti_8gb.yaml` | Generated explicit detector/data config; rebuild local base paths with fetch_sources.py --offline. |
 | `configs/protocol.json` | Machine-readable fixed primary protocol and experiment constants. |
 | `configs/voxelnext_kitti_8gb.yaml` | Generated explicit detector/data config; rebuild local base paths with fetch_sources.py --offline. |
+| `demo/index.html` | Three.js demo (1:54) from real KITTI test scans: the 16-line failure and the mixed-density fix. |
+| `demo/extended.html` | Extended demo (3:04): adds sparse monitor training, the LMD-lite comparison and a 16-line scoreboard. |
+| `demo/short.html` | Two-minute cut of the extended demo; source of `renders/short.mp4`. |
+| `demo/scene.json`, `demo/scene_*.b64.txt` | Exported scan points, boxes and detections for KITTI frames 001391 and 007012. |
+| `demo/variants.json` | EXPLORATORY per-car monitor scores and 16-line lost/rescued tallies for the demo scoreboard. |
+| `demo/audio/`, `demo/audio_ext/`, `demo/audio_short/` | Neural-voice narration clips and their `voice.json` timing for each demo. |
 | `docs/CODE_GUIDE.md` | Code walkthrough; readable documentation. |
 | `docs/DATA_DICTIONARY.md` | Candidate, frame, model, and result data dictionary; readable documentation. |
 | `docs/DATA_DOWNLOAD.md` | Download and prepare KITTI; readable documentation. |
@@ -2754,6 +2760,7 @@ Generated scientific tables follow docs/DATA_DICTIONARY.md. Every synthetic resu
 | `docs/REQUIREMENTS_TRACEABILITY.md` | Proposal and feedback implementation checklist; readable documentation. |
 | `docs/RESULTS_GUIDE.md` | Understand the outputs at every step; readable documentation. |
 | `docs/TROUBLESHOOTING.md` | Troubleshooting and recovery; readable documentation. |
+| `docs/VIDEO_SCRIPT.md` | 2-minute demo video: voice-over script, recording notes and rendered-video details; readable documentation. |
 | `inputs/README.md` | inputs; readable documentation. |
 | `inputs/feedback.md` | Original user-supplied feedback requiring a modern primary detector plus PointPillars. |
 | `inputs/project_proposal.pdf` | Original user-supplied six-page project proposal. |
@@ -2761,15 +2768,23 @@ Generated scientific tables follow docs/DATA_DICTIONARY.md. Every synthetic resu
 | `literature_sota_survey.md` | Literature and baseline mapping; readable documentation. |
 | `pyproject.toml` | Installable Python package metadata, dependencies, and sparse-trust CLI definition. |
 | `requirements.txt` | Portable analysis dependency ranges; GPU dependencies are documented separately. |
+| `renders/short.mp4` | Rendered 2-minute demo video (1:57, 1920×1080, 30 fps, H.264 + AAC narration). |
+| `renders/short_poster.jpg` | Poster frame of the demo video, used in `README.md`. |
 | `scripts/README.md` | scripts; readable documentation. |
 | `scripts/configure_run.py` | Discover concrete local paths and create a complete run configuration without empty fields. |
 | `scripts/document_tree.py` | Explain every packaged folder/file and regenerate the comprehensive file inventory. |
 | `scripts/download_kitti.py` | Resume authorized KITTI downloads or safely extract archives obtained from KITTI's portal. |
+| `scripts/exploratory_anchoring.py` | EXPLORATORY shift-aware (mixed-density) anchoring check on the frozen candidates; not the registered endpoint. |
+| `scripts/exploratory_low_coverage.py` | EXPLORATORY post-hoc low-coverage risk and paired bootstrap on frozen final-test scores; not the registered endpoint. |
+| `scripts/export_demo_scene.py` | Export real KITTI scans, hero boxes and detections for the Three.js demo in `demo/`. |
+| `scripts/export_demo_variants.py` | EXPLORATORY: refit the anchoring variants and export per-car scores and 16-line tallies for `demo/extended.html`. |
 | `scripts/fetch_sources.py` | Download pinned, public upstream artifacts and generate the explicit 8 GB configurations. |
 | `scripts/gpu_smoke.py` | Execute real CUDA geometry kernels and both registered detectors before a full run. |
+| `scripts/make_demo_voice.py` | Generate the demo narration clips (`demo/audio*/`) with a Microsoft neural voice. |
 | `scripts/package_project.py` | Build the complete documented project archive with deterministic ZIP entries and SHA-256 inventory. |
 | `scripts/prepare_detector_data.py` | Build ONLY detector-training KITTI infos and the ground-truth augmentation database. |
 | `scripts/register_checkpoint.py` | Register a checkpoint with an explicit, auditable training-data provenance assertion. |
+| `scripts/render_rejection_examples.py` | Render bird's-eye views of correct cars that the clean-anchored monitor drops at 16 lines. |
 | `scripts/run_demo.py` | One-command CPU validation from an unpacked project without editable installation. |
 | `scripts/run_real.py` | Run every real-data stage for both registered detectors from one configuration JSON. |
 | `scripts/run_tests.py` | Run all CPU tests with the standard library; pytest is not required. |

@@ -10,4 +10,4 @@ This folder contains the following documented project inputs, code, or generated
 | `test_geometry.py` | Independent geometric invariants and closed-form reference cases. |
 | `test_matching.py` | Duplicate/ignore/DontCare cases and differential tests against pinned upstream clean_data. |
 | `test_metrics.py` | Known-answer selective risks, tie averaging, and an explicit clustered bootstrap oracle. |
-| `test_workflow.py` | Integration contract checks on the complete executed two-backbone validation artifacts. |
+| `test_workflow.py` | Integration contract checks on the complete executed two-backbone validation artifacts. Needs `artifacts/validation/` (not in git): run `python scripts/run_demo.py --output artifacts/validation` first. |

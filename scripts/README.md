@@ -14,7 +14,7 @@ This folder contains the following documented project inputs, code, or generated
 | `exploratory_low_coverage.py` | EXPLORATORY post-hoc low-coverage risk and paired bootstrap on frozen final-test scores; not the registered endpoint. |
 | `fetch_sources.py` | Download pinned, public upstream artifacts and generate the explicit 8 GB configurations. |
 | `gpu_smoke.py` | Execute real CUDA geometry kernels and both registered detectors before a full run. |
-| `make_demo_voice.py` | Generate the demo narration clips in `demo/audio/` with a Microsoft neural voice (sends the script lines to Microsoft's TTS service). |
+| `make_demo_voice.py` | Generate the demo narration clips in `demo/audio/` (`--set extended` → `demo/audio_ext/`, `--set short` → `demo/audio_short/`) with a Microsoft neural voice (sends the script lines to Microsoft's TTS service). |
 | `package_project.py` | Build the complete documented project archive with deterministic ZIP entries and SHA-256 inventory. |
 | `prepare_detector_data.py` | Build ONLY detector-training KITTI infos and the ground-truth augmentation database. |
 | `render_rejection_examples.py` | Render bird's-eye views of correct cars that the clean-anchored monitor drops at 16 lines. |

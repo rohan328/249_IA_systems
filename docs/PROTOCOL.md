@@ -1,6 +1,6 @@
 # Scientific protocol and concrete implementation decisions
 
-This is the updated protocol after incorporating the attached feedback. The original proposal is preserved in `inputs/`.
+This is the updated protocol after incorporating the proposal feedback. The original proposal is `project_proposal.md` / `project_proposal.pdf` in the repository root (the feedback text is kept locally in `inputs/`, which is not in git). This protocol was fixed before the final test. What was run, the outcome, and the analyses added after the test was opened (labelled exploratory) are in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
 
 ## Research question and detector roles
 

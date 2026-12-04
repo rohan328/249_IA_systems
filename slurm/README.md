@@ -36,7 +36,7 @@ This:
 # From local machine (adjust paths as needed)
 rsync -avz --exclude='.git' --exclude='__pycache__' --exclude='.venv' \
       --exclude='artifacts/validation' --exclude='*.pyc' \
-      ~/project249/ hpc-user@coe-hpc3.sjsu.edu:~/project249/
+      ~/project249/ <sjsu-id>@coe-hpc3.sjsu.edu:~/project249/
 ```
 
 ### 3. On HPC (no internet needed)
@@ -136,6 +136,10 @@ watch -n 30 'squeue -u $USER'
 ```
 
 ---
+
+## What actually ran here
+
+Only detector training used these scripts (jobs `train_voxelnext_167106` and `train_pointpillars_167107`, Tesla P100 12 GB; logs in `slurm_logs/`). Collection, fitting and evaluation ran on a local RTX 3060 Ti under WSL2, and the official AP was then re-evaluated into `artifacts/kitti_ap_corrected/` (see `repair249/README.md`). The `artifacts/kitti/` layout below is what the full pipeline writes; its official AP values are invalid in the real run.
 
 ## Expected Outputs
 

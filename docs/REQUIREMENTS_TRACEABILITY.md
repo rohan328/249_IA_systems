@@ -1,14 +1,14 @@
 # Proposal and feedback implementation checklist
 
-“Implemented” means code is present. It does not imply a real GPU/KITTI experiment has been executed in this environment. See `IMPLEMENTATION_STATUS.md` for the validation boundary.
+“Implemented” means code is present. The real GPU/KITTI experiment has since been executed for both detectors (results in `artifacts/kitti_ap_corrected/`); the only item not run is the optional XGBoost ablation. See `IMPLEMENTATION_STATUS.md` for the execution record and outcome.
 
 | Source requirement | Implementation | Verification/output |
 | --- | --- | --- |
 | Modern detector as main backbone | VoxelNeXt primary; official config and code commits pinned | Both configs, source manifest, comparison module |
-| PointPillars retained as secondary | Shared adapter and complete separate run | Two fixture end-to-end runs; real run runner trains/uses both |
+| PointPillars retained as secondary | Shared adapter and complete separate run | Two fixture end-to-end runs; both detectors trained and evaluated on KITTI |
 | Test whether decoupling persists across backbones | All feature/monitor metrics on both; per-backbone claim, no pooling | `comparison.md`, decoupling plots/statistics |
 | KITTI Car, official Easy/Moderate/Hard AP3D_R40 | `official.py` delegates to pinned evaluator | Native and retained-set AP JSON; not approximated on CPU |
-| Document checkpoint provenance, no monitor-test training | Strict hashes and exact train ID checks; train-only DB/config | Registration checks, checkpoint manifest; GPU run pending |
+| Document checkpoint provenance, no monitor-test training | Strict hashes and exact train ID checks; train-only DB/config | Registration checks, `checkpoints/*.provenance.json` for both executed checkpoints |
 | Standard 3712/3769 split; 50/25/25 held-out | Committed 1884/942/943 lists, seed 249 | Split determinism/disjointness/immutability tests |
 | Every corruption of a frame stays in one split | Frame-indexed generation/collection; loader rejects cross-split IDs | Candidate/schema and split tests |
 | Train clean, corruption-aware, both cross-corruption directions | Four fixed regimes | 720 metric rows per backbone in executed fixture |
@@ -27,7 +27,7 @@
 | Temperature, positive Platt, isotonic | Constrained calibration + isotonic | Monotonicity, known calibration metrics, tie tests |
 | Confidence+range baseline | Standardized logistic | All four regimes executed on fixtures |
 | Strong LMD-lite baseline | Confidence, range, geometry, support/density, frame support | Critical comparison and baseline naming kept explicit |
-| Optional XGBoost capacity ablation | Fixed XGBClassifier configuration and CLI switch | Optional dependency; disclosed separately if not executed |
+| Optional XGBoost capacity ablation | Fixed XGBClassifier configuration and CLI switch | Optional dependency; **not executed** in the real run |
 | Raw count vs density vs relative support | Three fixed feature ablations | Ablation CSVs |
 | Additive vs ratio vs standardized residual | Additive no-interactions, +1-smoothed ratio, conditional-scale residual | Declared formulas/features and report |
 | With/without global frame support | Proposed no_global and LMD no_global | Ablation CSVs |
@@ -44,8 +44,8 @@
 | Inspect negative result explanations | Confidence/support and expectation-transfer diagnostics | Generated figure and decoupling CSV |
 | One row per candidate with features/matches/ignores | Raw table plus all-partition residual feature export and test model scores | Export coverage integration test |
 | Record sources, configs, checkpoint hash, splits, seeds, versions | Source/collection/fit/results/checkpoint manifests | Source hash tests, frozen input checks |
-| Milestone deliverables | Complete stage runners, tests, tables, reports, reproducibility guide | Every mandatory CPU analysis stage executed |
+| Milestone deliverables | Complete stage runners, tests, tables, reports, reproducibility guide | Every stage executed on fixtures and on real KITTI |
 | Literature review referenced by proposal | Focused survey and method mapping | `literature_sota_survey.md` |
 | Explain every file/folder, readable code | Module docstrings, folder READMEs, full file guide | Documentation generator + completeness audit |
 | Run/download/interpretation guides | README and three detailed guides | Concrete commands, no empty configuration templates |
-| Honest executed results and limitations | Synthetic watermarking, undefined real AP explicit | `IMPLEMENTATION_STATUS.md` and validation manifests |
+| Honest executed results and limitations | Synthetic watermarking; registered endpoint reported as not met, with the oracle-floor explanation; post-hoc analyses labelled exploratory | `IMPLEMENTATION_STATUS.md`, `artifacts/kitti_ap_corrected/` |

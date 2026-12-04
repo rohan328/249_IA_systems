@@ -15,3 +15,4 @@ This folder contains the following documented project inputs, code, or generated
 | `REQUIREMENTS_TRACEABILITY.md` | Proposal and feedback implementation checklist; readable documentation. |
 | `RESULTS_GUIDE.md` | Understand the outputs at every step; readable documentation. |
 | `TROUBLESHOOTING.md` | Troubleshooting and recovery; readable documentation. |
+| `VIDEO_SCRIPT.md` | 2-minute demo video: voice-over script, recording notes and the rendered-video details; readable documentation. |

@@ -10,6 +10,7 @@ This folder contains the following documented project inputs, code, or generated
 | `kitti_dataset.original.yaml` | Pinned official detector/dataset configuration. |
 | `kitti_train.txt` | Immutable KITTI frame ID list; read identifiers as strings to preserve leading zeroes. |
 | `kitti_val.txt` | Immutable KITTI frame ID list; read identifiers as strings to preserve leading zeroes. |
+| `openpcdet_project249.bundle` | Git bundle of the project's OpenPCDet branch (`project249`, commits on top of upstream `233f849`); see `docs/GPU_RUN.md`. |
 | `openpcdet_clean_data_source.py` | Unmodified pinned upstream evaluator source; CPU tests extract only clean_data via AST. |
 | `pointpillar.original.yaml` | Pinned official detector/dataset configuration. |
 | `sources.json` | Exact upstream URLs, source commits, and downloaded file hashes. |

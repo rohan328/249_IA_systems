@@ -29,7 +29,7 @@ Keep the exclusive test lock, completed result manifest, all tables, source/conf
 
 ## File integrity
 
-The delivered archive includes `CHECKSUMS.sha256`. On Linux/macOS, run from its unpacked `project249` folder:
+A packaged archive includes a fresh `CHECKSUMS.sha256`. The copy committed in this repository is from the original package, before the real run, and is stale: it lists synthetic files that are not in git and does not cover the KITTI results, demo or later edits. Rebuild the archive (below) to get a current one. On Linux/macOS, run from an unpacked archive's `project249` folder:
 
 ```bash
 sha256sum -c CHECKSUMS.sha256
@@ -47,7 +47,7 @@ The packaging script regenerates all folder documentation and the file inventory
 python scripts/package_project.py --output ../project249_complete.zip
 ```
 
-Downloaded data, external upstream builds, registered real detector checkpoints, Python caches, and local virtual environments are excluded from this source archive. Real detector checkpoints are represented by hashes/provenance and can be distributed separately when appropriate; synthetic analysis models and all validation outputs are included.
+Downloaded data, external upstream builds, registered real detector checkpoints, Python caches, and local virtual environments are excluded from this source archive. Real detector checkpoints are represented by hashes/provenance and can be distributed separately when appropriate; synthetic analysis models and all validation outputs are included in the archive (in the git repository they are not tracked; regenerate them with `scripts/run_demo.py`).
 
 ## Core audit questions
 

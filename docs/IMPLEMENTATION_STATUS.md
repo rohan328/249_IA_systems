@@ -25,7 +25,7 @@ Metrics that are undefined (for example, AP on synthetic fixtures) are written a
 | Generated reports | Both self-contained HTML/Markdown reports, CSV tables, complete risk curves, 3 PNG figures each, backbone comparison |
 | Python/CLI verification | Source compilation and documented command help paths checked; exact commands/exit codes recorded |
 
-See `artifacts/validation_tests.txt`, `artifacts/validation_commands.json`, and `artifacts/validation_summary.json` for evidence. The included run models were fitted using the versions in their manifests; refit rather than load model pickles across incompatible scikit-learn versions.
+See `artifacts/validation_tests.txt`, `artifacts/validation_commands.json`, and `artifacts/validation_summary.json` for evidence. The fixture outputs themselves (`artifacts/validation/`) are not in git; regenerate them with `python scripts/run_demo.py --output artifacts/validation` before `run_tests.py`, because the ten `test_workflow.py` tests read them. Re-checked on a fresh clone on 2026-12-03: 45 of 45 pass after that step. The included run models were fitted using the versions in their manifests; refit rather than load model pickles across incompatible scikit-learn versions.
 
 ## Real KITTI experiment execution
 
@@ -84,11 +84,27 @@ A post-hoc low-coverage analysis, where ranking differences can appear, is in `a
 - With mixed monitor training as well, VoxelNeXt AURC at 16 lines is 0.6950, against native 0.6967 and LMD-lite mixed-trained 0.6954. So once the monitor sees sparse data, the residual adds little.
 - Re-fitting the clean-anchored monitor with the same script reproduces the registered numbers exactly.
 
+`scripts/export_demo_variants.py` refits the same variants with the anchoring script's code and seeds and adds LMD-lite trained on mixed densities. VoxelNeXt at 16 lines, risk at the correct-share coverage minus native confidence, and correct cars lost / rescued against native:
+
+| Monitor | Δ risk (pp) | Lost / rescued |
+| --- | --- | --- |
+| Proposed, clean anchor (registered) | +6.00 | 118 / 60 |
+| Mixed-density anchor | +1.55 | 57 / 42 |
+| Mixed anchor + mixed monitor training | −0.52 | 32 / 37 |
+| LMD-lite (registered) | +0.21 | 24 / 22 |
+| LMD-lite, mixed monitor training | +0.21 | 18 / 16 |
+
+LMD-lite never shows the transfer failure, and the best anchoring fix only matches it. Relative support helps on clean data but adds little over LMD-lite under sparse LiDAR. The per-car scores and tallies are in `demo/variants.json`.
+
 `scripts/render_rejection_examples.py` draws bird's-eye views of correct cars that the clean-anchored monitor drops at 16 lines (`exploratory/examples/`). The regenerated in-box point counts match the recorded ones.
+
+## Demo and video
+
+`demo/` contains three Three.js pages built from real locked-test KITTI scans (frames 001391 and 007012) and the numbers above: `index.html` (1:54, the failure and the mixed-density fix), `extended.html` (3:04, adds sparse training, LMD-lite and a six-monitor scoreboard) and `short.html` (1:57 cut of the extended story). Each narrates itself with neural-voice clips from `scripts/make_demo_voice.py`. `renders/short.mp4` is `short.html` rendered frame by frame (1920×1080, 30 fps, H.264 with AAC narration; the browser sound effects are not in the file) by `scripts/render_demo_video.py` on the `video-renderer` branch. The narration script is in [VIDEO_SCRIPT.md](VIDEO_SCRIPT.md).
 
 ## Where each stage ran
 
-Detector training ran on the university HPC cluster (logs in `slurm_logs/` and `artifacts/training_logs/`). Candidate collection, monitor fitting and the corrected evaluation ran on an RTX 3060 Ti 8 GB under WSL2.
+Detector training ran on the SJSU HPC cluster on Tesla P100 12 GB GPUs (`slurm/` scripts; logs in `slurm_logs/` and `artifacts/training_logs/`). Candidate collection, monitor fitting and the corrected evaluation ran on an RTX 3060 Ti 8 GB under WSL2.
 
 ## Synthetic validation
 

@@ -1,6 +1,6 @@
 # Code walkthrough
 
-Every authored Python module has a module docstring explaining its purpose. Functions document important coordinate conventions, data boundaries, or algorithm choices. Every folder has a README. `FILE_GUIDE.md` inventories the packaged files, including generated artifacts. Bundled upstream files are preserved with original licenses and external attribution rather than rewritten as if authored here.
+Every authored Python module has a module docstring explaining its purpose. Functions document important coordinate conventions, data boundaries, or algorithm choices. Every code and data folder has a README (`demo/` and `renders/` are described in the main README). `FILE_GUIDE.md` inventories the packaged files, including generated artifacts. Bundled upstream files are preserved with original licenses and external attribution rather than rewritten as if authored here.
 
 ## Data flow
 
@@ -48,6 +48,8 @@ This diagram shows data dependencies; it does not imply that GT labels are monit
 ## Entry scripts
 
 `download_kitti.py` safely extracts official archives and resumes authorized transfers. `fetch_sources.py` refreshes pinned sources or rebuilds generated configs offline. `prepare_detector_data.py` creates only detector-training infos and the augmentation database. `train_detectors.py` trains both fixed-epoch backbones, captures logs, and registers provenance. `register_checkpoint.py` handles separately verified existing checkpoints. `configure_run.py` writes settings from concrete existing files. `gpu_smoke.py` exercises actual kernels and both detectors on detector-training data. `run_real.py` runs all production stages or one selected stage. `run_demo.py` runs the CPU validation. `run_tests.py` runs the complete standard-library test suite. `document_tree.py` regenerates folder explanations and the file inventory. `package_project.py` creates a reproducible deliverable archive and checksums.
+
+Post-hoc and presentation scripts sit outside the registered pipeline and never touch the locked results: `exploratory_low_coverage.py` and `exploratory_anchoring.py` (exploratory analyses in `artifacts/kitti_ap_corrected/exploratory/`), `render_rejection_examples.py` (bird's-eye examples), and `export_demo_scene.py`, `export_demo_variants.py` and `make_demo_voice.py` (data and narration for the Three.js pages in `demo/`).
 
 ## Algorithms worth inspecting
 

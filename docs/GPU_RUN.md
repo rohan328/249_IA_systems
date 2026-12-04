@@ -1,8 +1,8 @@
 # Run the complete experiment on an NVIDIA GPU
 
-The portable analysis has been executed in the supplied validation artifacts. This environment did not provide a CUDA GPU or KITTI. The installation/training/inference instructions below are implemented and have been **executed and verified** on the target hardware (RTX 3060 Ti 8GB, WSL2). Their outputs are the real experiment.
+The instructions below have been executed for the real experiment. Detector training ran on the SJSU HPC cluster (Tesla P100 12 GB, through the batch scripts in `slurm/`; see `slurm/README.md`). Candidate collection, monitor fitting and the corrected evaluation ran on the proposal's machine: RTX 3060 Ti (8 GB), Ryzen 7, 32 GB RAM, under WSL2.
 
-The intended machine is the proposal's RTX 3060 Ti (8 GB), Ryzen 7, and 32 GB RAM. Use Linux or WSL2 with a working NVIDIA driver. All code uses batch-one frozen inference. Training is configured with batch size one and mixed precision; peak memory and runtime must be measured on the actual machine. No published training-time claim is made for this configuration.
+Use Linux or WSL2 with a working NVIDIA driver. All code uses batch-one frozen inference. Training is configured with batch size one and mixed precision so that it also fits an 8 GB card; peak memory on an 8 GB card was not measured for training, since training ran on the 12 GB P100s. No training-time claim is made for this configuration.
 
 ## Option A: supplied GPU container
 
@@ -84,7 +84,7 @@ sparse-trust split --output artifacts/split_reproduction
 python scripts/train_detectors.py
 ```
 
-This trains VoxelNeXt first, then PointPillars, using fixed epoch 80, batch one, mixed precision, and upstream deterministic seed 666. It writes complete console logs under `artifacts/training_logs/`, copies the final checkpoints to `checkpoints/voxelnext.pth` and `checkpoints/pointpillars.pth`, and records their hashes, config hashes, OpenPCDet commit, training IDs, source log/hash, seed, and command. The upstream trainer's automatic evaluation uses detector-training frames, not held-out monitor data.
+This trains VoxelNeXt first, then PointPillars, using fixed epoch 80, batch one, mixed precision, and upstream deterministic seed 666. It writes complete console logs under `artifacts/training_logs/`, copies the final checkpoints to `checkpoints/voxelnext.pth` and `checkpoints/pointpillars.pth`, and records their hashes, config hashes, OpenPCDet commit, training IDs, source log/hash, seed, and command. The upstream trainer's automatic evaluation is pointed at detector-training frames, not held-out monitor data. In the real run it crashed on a PyTorch `weights_only` checkpoint-load error after training finished, so no training-time AP exists; the checkpoints themselves were unaffected.
 
 To continue an interrupted training run:
 

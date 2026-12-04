@@ -14,7 +14,7 @@ Keep NumPy, PyTorch, CUDA toolkit, spconv, and compiled OpenPCDet extensions con
 
 ## Out-of-memory during training or inference
 
-Use the supplied batch-one, AMP configurations and close other GPU processes. `MAX_JOBS=2` controls build parallelism, not GPU model memory. Additional architecture/voxel-limit changes must be disclosed as a different detector config and followed by retraining/provenance registration. Peak memory has not been measured in the CPU-only authoring environment. Do not present an untested 8 GB target as a measured guarantee.
+Use the supplied batch-one, AMP configurations and close other GPU processes. `MAX_JOBS=2` controls build parallelism, not GPU model memory. Additional architecture/voxel-limit changes must be disclosed as a different detector config and followed by retraining/provenance registration. In the real run, batch-one inference ran on an 8 GB RTX 3060 Ti; training ran on 12 GB P100s, so training peak memory on an 8 GB card has not been measured.
 
 ## Missing point clouds, calibrations, images, or labels
 
@@ -47,6 +47,10 @@ AUROC requires both labels; accepted risk requires accepted candidates; recall r
 ## Very long official AP runtime
 
 The required frozen-threshold evaluations cover many accepted sets. Identical sets are cached. Detector inference is not repeated for monitors. Keep all metric/feature ablations in the saved tables; report generation can be repeated independently. If a run needs interruption, retain outputs/logs and respect the final-test lock rather than silently reducing the evaluation matrix.
+
+## Workflow tests fail on a fresh clone
+
+The ten tests in `tests/test_workflow.py` read the synthetic validation outputs in `artifacts/validation/`, which are not in git. Run `python scripts/run_demo.py --output artifacts/validation` once, then `python scripts/run_tests.py`.
 
 ## Reproducing provided synthetic models on a different scikit-learn version
 
