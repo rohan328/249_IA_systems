@@ -27,45 +27,126 @@ This repository implements the attached proposal and its feedback. **VoxelNeXt (
 
 The main question is whether a clean-anchored point-support residual adds information beyond native confidence and a strong post-NMS feature baseline under sparse-input shift. A negative result is valid.
 
-## Start here
+## Setup and reproduction
 
-1. Read [the implementation status](docs/IMPLEMENTATION_STATUS.md) to see the complete execution record.
-2. Run the CPU checks below. The synthetic run writes complete example outputs to `artifacts/validation/`.
-3. Follow [data download instructions](docs/DATA_DOWNLOAD.md), then [the GPU run guide](docs/GPU_RUN.md).
-4. Watch [the demo video](#demo-video) for the story in two minutes.
-5. Follow [the step-by-step result guide](docs/RESULTS_GUIDE.md) to inspect every stage.
-6. Read [the scientific protocol](docs/PROTOCOL.md) and [proposal/feedback traceability](docs/REQUIREMENTS_TRACEABILITY.md).
-7. Use [the architecture and code guide](docs/CODE_GUIDE.md), [data dictionary](docs/DATA_DICTIONARY.md), and [complete file inventory](FILE_GUIDE.md) to understand the code and outputs.
+Two paths share one codebase. **A. CPU validation** checks the whole analysis pipeline in minutes on synthetic detector outputs, with no GPU or dataset. **B. Full KITTI experiment** trains or loads the detectors, runs inference on clean and sparsified scans, fits the monitors and evaluates them. Run every command from the repository root.
 
-## CPU validation
+### 1. Environment
 
-Run these commands from the repository root:
+**CPU (path A, and the analysis stages of path B).** Python ≥ 3.10:
 
 ```bash
 python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -e .
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+python -m pip install -e .         # numpy, pandas, scipy, scikit-learn, matplotlib (requirements.txt)
+```
+
+**GPU (path B: training and inference).** Linux or WSL2, an NVIDIA GPU, CUDA 11.8 and PyTorch 2.1.2, plus the project's OpenPCDet branch, which ships in this repo as a git bundle:
+
+```bash
+conda create -n project249 python=3.10 -y && conda activate project249
+python -m pip install torch==2.1.2 torchvision==0.16.2 --index-url https://download.pytorch.org/whl/cu118
+python -m pip install setuptools==69.5.1 wheel ninja numpy==1.26.4
+python -m pip install spconv-cu118==2.3.6 numba==0.67.0 tensorboardX easydict scikit-image tqdm SharedArray opencv-python pyquaternion
+git clone https://github.com/open-mmlab/OpenPCDet.git external/OpenPCDet
+git -C external/OpenPCDet fetch ../../third_party/openpcdet_project249.bundle project249:project249
+git -C external/OpenPCDet checkout project249
+TORCH_CUDA_ARCH_LIST=8.6 python -m pip install --no-build-isolation -e external/OpenPCDet
+python -m pip install --no-deps -e .
+python scripts/fetch_sources.py --offline   # writes the machine-specific detector configs
+```
+
+Exact pins, a Docker image (`Dockerfile`), what each OpenPCDet commit changes and the versions actually used are in [docs/GPU_RUN.md](docs/GPU_RUN.md). Set `TORCH_CUDA_ARCH_LIST` to your GPU (8.6 = RTX 30xx).
+
+### 2. Path A: CPU validation (no GPU, no dataset)
+
+```bash
 python scripts/run_demo.py --output artifacts/validation --frames 96 --bootstrap 1000
 python scripts/run_tests.py
 ```
 
 Run the synthetic pipeline first: the ten integration tests in `tests/test_workflow.py` read its outputs from `artifacts/validation/`, which is not in git, so on a fresh clone they fail until it exists. With it, all 45 tests pass.
 
-The synthetic run actual corruption, geometry, matching, feature extraction, model fitting, all baselines/ablations, four training regimes, final-test evaluation, bootstrap intervals, figures, reports, and the two-backbone comparison. Its detector outputs are **explicitly synthetic fixtures**. It does not load a neural detector, measure KITTI AP, or support the research hypothesis. AP is marked inapplicable rather than fabricated.
+The synthetic run exercises actual corruption, geometry, matching, feature extraction, model fitting, all baselines/ablations, four training regimes, final-test evaluation, bootstrap intervals, figures, reports, and the two-backbone comparison. Its detector outputs are **explicitly synthetic fixtures**: it does not load a neural detector, measure KITTI AP, or support the research hypothesis, and AP is marked inapplicable rather than fabricated. Open `artifacts/validation/voxelnext/report/report.html` in a browser (self-contained, no server needed).
 
-Open `artifacts/validation/voxelnext/report/report.html` in a browser. It contains embedded figures and works without a server. The PointPillars report is in the corresponding `pointpillars` directory; `comparison/comparison.md` compares the fixture runs.
+### 3. Dataset: KITTI 3D Object Detection
 
-## Full experiment
-
-After preparing data, building OpenPCDet, and training/registering both checkpoints as described in the GPU guide:
+Download from the [official KITTI 3D object page](https://www.cvlibs.net/datasets/kitti/eval_object.php?obj_benchmark=3d) (free registration): Velodyne point clouds (29 GB), left color images (12 GB), calibration and training labels. Then extract into `data/kitti/training/{velodyne,image_2,calib,label_2}` and validate:
 
 ```bash
-python scripts/configure_run.py
-python scripts/gpu_smoke.py --settings run.json
-python scripts/run_real.py --settings run.json --stage all
+python scripts/download_kitti.py --archive-dir ~/Downloads --destination data/kitti --extract
+sparse-trust validate-data --kitti data/kitti --ids splits/test.txt
+python scripts/prepare_detector_data.py     # OpenPCDet infos + GT database from the 3,712 detector-training frames only
 ```
 
-This creates concrete paths from your machine; no blank configuration fields or source-code edits are required. The stage runner supports `validate`, `sensor`, `collect`, `fit`, `evaluate`, `report`, and `compare` individually. Candidate extraction resumes from completed frame/condition shards. Fitted models and final-test output are protected against accidental overwrite.
+The frame splits are committed in `splits/` (3,712 detector-training; 1,884 monitor-training / 942 calibration / 943 locked test) with SHA-256 hashes in `splits/manifest.json`. Details: [docs/DATA_DOWNLOAD.md](docs/DATA_DOWNLOAD.md).
+
+### 4. Checkpoints
+
+Both trained detectors are in this repository (80 epochs, batch 1, AMP, seed 666, trained only on the 3,712 detector-training frames):
+
+| Detector | Checkpoint (epoch 80) | Size | SHA-256 | Provenance |
+| --- | --- | --- | --- | --- |
+| VoxelNeXt (primary) | [checkpoint_epoch_80.pth](https://github.com/rohan328/249_IA_systems/raw/main/openpcdet_output/project249/voxelnext_kitti_8gb/registered249/ckpt/checkpoint_epoch_80.pth) | 85 MB | `cd33fa2d…ad4a7` | [voxelnext.provenance.json](checkpoints/voxelnext.provenance.json) |
+| PointPillars | [checkpoint_epoch_80.pth](https://github.com/rohan328/249_IA_systems/raw/main/openpcdet_output/project249/pointpillars_kitti_8gb/registered249/ckpt/checkpoint_epoch_80.pth) | 55 MB | `183fca46…6eb23` | [pointpillars.provenance.json](checkpoints/pointpillars.provenance.json) |
+
+The pipeline expects them at `checkpoints/<detector>.pth` and checks each file against the full SHA-256 in its provenance record:
+
+```bash
+cp openpcdet_output/project249/voxelnext_kitti_8gb/registered249/ckpt/checkpoint_epoch_80.pth checkpoints/voxelnext.pth
+cp openpcdet_output/project249/pointpillars_kitti_8gb/registered249/ckpt/checkpoint_epoch_80.pth checkpoints/pointpillars.pth
+```
+
+Training logs: `artifacts/training_logs/` and `openpcdet_output/…/train_*.log`. Configs: `configs/voxelnext_kitti_8gb.yaml`, `configs/pointpillars_kitti_8gb.yaml`.
+
+### 5. Training (optional: skip if you use the checkpoints above)
+
+```bash
+python scripts/train_detectors.py                          # both detectors, 80 epochs each, then registers checkpoints/<detector>.pth
+python scripts/train_detectors.py --detectors pointpillars --resume   # continue an interrupted run
+```
+
+The registered checkpoints were trained on a SLURM cluster (Tesla P100 12 GB) with the same script through `sbatch slurm/train_voxelnext.sh` and `sbatch slurm/train_pointpillars.sh`; see [slurm/README.md](slurm/README.md).
+
+### 6. Inference on clean and sparsified scans
+
+```bash
+python scripts/configure_run.py                 # writes run.json with concrete local paths
+python scripts/gpu_smoke.py --settings run.json  # CUDA kernels + both detectors on one training frame
+python scripts/run_real.py --settings run.json --stage sensor
+python scripts/run_real.py --settings run.json --stage collect
+```
+
+`collect` is the inference stage. It runs each frozen detector on every held-out frame (3,769) under six inputs (clean; random dropout keeping 75/50/25% of points; simulated 32- and 16-line scans) and saves every post-NMS Car box with its score, point support and correctness label to `artifacts/kitti/<detector>/collection/`. It resumes from completed shards, and it must run at OpenPCDet commit `84534c9`, which the checkpoints record (`git -C external/OpenPCDet checkout 84534c9`).
+
+### 7. Monitor fitting, evaluation and reports
+
+```bash
+git -C external/OpenPCDet checkout project249                  # official evaluator restored
+python repair249/verify_gpu.py --repo external/OpenPCDet        # checks the KITTI evaluator before AP
+python scripts/run_real.py --settings run.json --stage fit
+python scripts/run_real.py --settings run.json --stage evaluate
+python scripts/run_real.py --settings run.json --stage report
+python scripts/run_real.py --settings run.json --stage compare
+```
+
+`--stage all` runs steps 6–7 in one go. Outputs per detector: `fitted/` (monitors, frozen thresholds), `results/` (metrics, primary endpoint with 1,000-resample bootstrap, official KITTI AP3D_R40), `report/report.html`, and `comparison/comparison.md` across detectors. Fitted models and the locked final test refuse to be overwritten. The authoritative results of this project are already in `artifacts/kitti_ap_corrected/`. They come from `repair249/reevaluate.py`, which re-ran evaluation with the restored evaluator on the frozen candidates and monitors (see [repair249/README.md](repair249/README.md)). The exploratory analyses (post-hoc, not the registered endpoint) rerun from those outputs and the collected candidates:
+
+```bash
+python scripts/exploratory_low_coverage.py --results-root artifacts/kitti_ap_corrected
+python scripts/exploratory_anchoring.py --collection-root artifacts/kitti --results-root artifacts/kitti_ap_corrected
+```
+
+### Documentation map
+
+| Read | For |
+| --- | --- |
+| [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) | What was run, results, exploratory follow-ups |
+| [docs/RESULTS_GUIDE.md](docs/RESULTS_GUIDE.md) | How to read every output file and metric |
+| [docs/PROTOCOL.md](docs/PROTOCOL.md), [docs/REQUIREMENTS_TRACEABILITY.md](docs/REQUIREMENTS_TRACEABILITY.md) | Registered protocol; proposal and feedback checklist |
+| [docs/GPU_RUN.md](docs/GPU_RUN.md), [docs/DATA_DOWNLOAD.md](docs/DATA_DOWNLOAD.md), [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | Full setup detail and recovery |
+| [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md) | Seeds, determinism, audit checklist |
+| [docs/CODE_GUIDE.md](docs/CODE_GUIDE.md), [docs/DATA_DICTIONARY.md](docs/DATA_DICTIONARY.md), [FILE_GUIDE.md](FILE_GUIDE.md) | Code architecture, table schemas, file inventory |
 
 ## Registered primary endpoint
 
