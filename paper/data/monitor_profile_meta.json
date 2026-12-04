@@ -1,0 +1,10 @@
+{
+  "cpu": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.13.9",
+  "frames": 200,
+  "repeats_min_of": 3,
+  "bundle_bytes": 947568,
+  "expected_forest_nodes": 9204,
+  "logistic_coefficients": 18
+}
