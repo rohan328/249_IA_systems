@@ -17,9 +17,7 @@ An exploratory follow-up, suggested by the course instructor and run after the t
 
 ## Demo video
 
-[![Two-minute demo video: a 64-line KITTI scan with VoxelNeXt boxes](renders/short_poster.jpg)](https://github.com/rohan328/249_IA_systems/raw/main/renders/short.mp4)
-
-**[Watch the 2-minute demo (renders/short.mp4)](https://github.com/rohan328/249_IA_systems/raw/main/renders/short.mp4)** · 1:57, 1080p, narrated
+https://raw.githubusercontent.com/rohan328/249_IA_systems/refs/heads/main/renders/short.mp4
 
 The video walks through real locked-test KITTI scans: a 64-line scan cut to 16 lines, a correct car that the clean-anchored monitor drops, a far car it rescues, the test-set tally (118 correct cars lost, 60 rescued at 16 lines), both anchoring fixes, the LMD-lite comparison and the takeaway. It is rendered frame by frame from [`demo/short.html`](demo/short.html). See [Interactive demo](#interactive-demo) to run the pages yourself and [docs/VIDEO_SCRIPT.md](docs/VIDEO_SCRIPT.md) for the narration script.
 
