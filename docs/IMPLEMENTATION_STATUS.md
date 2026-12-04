@@ -75,6 +75,15 @@ A post-hoc low-coverage analysis, where ranking differences can appear, is in `a
 - **Clean:** the proposed monitor beats native confidence at 15%, 20% and the correct fraction for both detectors (VoxelNeXt −2.7 pp at 15%). Against LMD-lite it is mostly not clearly different.
 - **lines_16 and VoxelNeXt dropout_025:** the proposed monitor is clearly **worse** than both baselines, by up to about 6 pp. This is the clean-to-sparse transfer failure of the expected-support model.
 
+**Why Δ80 saturated.** The saturation comes from the operating-point design, not from KITTI. Every candidate above score 0.05 was kept, so 83–91% are false positives. At 80% coverage that forces even an oracle to the same risk floor (0.818 for VoxelNeXt on 32-line input).
+
+**Exploratory follow-up, suggested by the course instructor** (`scripts/exploratory_anchoring.py`, outputs in `artifacts/kitti_ap_corrected/exploratory/anchoring/`):
+- The expectation model was refitted on correct monitor-training boxes from all densities, with the frame point ratio as an extra input.
+- This re-centres correct sparse boxes at zero. For VoxelNeXt at 16 lines the mean residual moves from −1.38 to +0.01.
+- It cuts the 16-line excess risk at the correct-share coverage from +6.00 to +1.55 pp (PointPillars: +2.37 to +0.85 pp).
+- With mixed monitor training as well, VoxelNeXt AURC at 16 lines is 0.6950, against native 0.6967 and LMD-lite mixed-trained 0.6954. So once the monitor sees sparse data, the residual adds little.
+- Re-fitting the clean-anchored monitor with the same script reproduces the registered numbers exactly.
+
 ## Where each stage ran
 
 Detector training ran on the university HPC cluster (logs in `slurm_logs/` and `artifacts/training_logs/`). Candidate collection, monitor fitting and the corrected evaluation ran on an RTX 3060 Ti 8 GB under WSL2.

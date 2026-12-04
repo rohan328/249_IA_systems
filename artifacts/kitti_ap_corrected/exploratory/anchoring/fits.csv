@@ -1,0 +1,7 @@
+detector,variant,expectation_inputs,expectation_fit_boxes,monitor_train_conditions,monitor_train_boxes,C
+voxelnext,clean_anchor,range+length+width+height+volume+yaw,3185,clean,87002,10.0
+voxelnext,mixed_anchor,range+length+width+height+volume+yaw+frame_support_ratio,16731,clean,87002,10.0
+voxelnext,mixed_anchor_mixed,range+length+width+height+volume+yaw+frame_support_ratio,16731,clean+dropout_025+dropout_050+dropout_075+lines_16+lines_32,524572,10.0
+pointpillars,clean_anchor,range+length+width+height+volume+yaw,3152,clean,145794,10.0
+pointpillars,mixed_anchor,range+length+width+height+volume+yaw+frame_support_ratio,16740,clean,145794,10.0
+pointpillars,mixed_anchor_mixed,range+length+width+height+volume+yaw+frame_support_ratio,16740,clean+dropout_025+dropout_050+dropout_075+lines_16+lines_32,844601,0.1

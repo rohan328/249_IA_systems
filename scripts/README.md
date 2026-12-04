@@ -8,6 +8,7 @@ This folder contains the following documented project inputs, code, or generated
 | `configure_run.py` | Discover concrete local paths and create a complete run configuration without empty fields. |
 | `document_tree.py` | Explain every packaged folder/file and regenerate the comprehensive file inventory. |
 | `download_kitti.py` | Resume authorized KITTI downloads or safely extract archives obtained from KITTI's portal. |
+| `exploratory_anchoring.py` | EXPLORATORY shift-aware (mixed-density) anchoring check on the frozen candidates; not the registered endpoint. |
 | `exploratory_low_coverage.py` | EXPLORATORY post-hoc low-coverage risk and paired bootstrap on frozen final-test scores; not the registered endpoint. |
 | `fetch_sources.py` | Download pinned, public upstream artifacts and generate the explicit 8 GB configurations. |
 | `gpu_smoke.py` | Execute real CUDA geometry kernels and both registered detectors before a full run. |
