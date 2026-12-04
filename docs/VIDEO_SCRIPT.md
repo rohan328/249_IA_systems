@@ -1,0 +1,64 @@
+# 2-minute demo video: voice-over script
+
+The video is a screen recording of the Three.js demo in [demo/index.html](../demo/index.html)
+(published artifact: https://claude.ai/artifact/HPHoWYkD2p68msKbF13SgK). Total length 1:54.
+
+The demo narrates itself with recorded clips in a Microsoft neural voice ("Andrew", made by
+`scripts/make_demo_voice.py` into `demo/audio/`) and plays its own sound effects. For a more personal video, turn **Narration: off**, keep **Sound: on**, and read
+the lines below yourself while it plays. Each line starts at its timestamp, matches the
+on-screen caption, and fits its window at a normal speaking pace.
+
+The `CAPTIONS` table in `demo/index.html` and the `LINES` list in `scripts/make_demo_voice.py`
+hold these lines; keep all three in step if you edit one, then rerun the voice script with
+`--force`. In the clips, "LiDAR" is spelled "lidar" and "VoxelNeXt" "Voxel Next" so the voice
+pronounces them correctly; say them the same way if you narrate yourself ("lie-dar", "voxel next").
+
+## Voice-over
+
+| Time | On screen | Say |
+| --- | --- | --- |
+| 0:01 | Title card; a beam sweeps the street into view | "When the LiDAR gets cheaper, what should a self-driving car still trust?" |
+| **The sensor** | | |
+| 0:09 | Full 64-line scan, camera circling; counter 112,644 | "A sixty-four line LiDAR sees this street as a hundred and twelve thousand points." |
+| 0:15 | Detector boxes appear | "A frozen VoxelNeXt detector puts a box on every car it finds." |
+| **Cheaper sensor** | | |
+| 0:21 | Rings start to fall away | "Now swap in a cheaper, sixteen-line sensor." |
+| 0:27 | Counter lands on 27,975 | "Three of every four laser rings are gone. Twenty-eight thousand points left." |
+| **Car A** | | |
+| 0:33 | Camera flies to car A; scan rewinds to 64 lines; car's points light up | "Let's zoom in on one real car, about thirteen metres away." |
+| 0:38 | Points vanish: 1,069 → 94; support gauge s slides +0.27 → −2.13 at the same time | "Its box held over a thousand points. Now, ninety-four." |
+| 0:43 | Card shows confidence 0.92 → 0.88 | "The detector barely blinks. And the box is still correct." |
+| **The monitor** | | |
+| 0:47 | Gauge: s sits beside false positives (avg −1.98) | "My monitor asks: does this box have the points a real car here should?" |
+| 0:53 | "A real car here should have ≈ 810 points" | "Expected: about eight hundred. It has ninety-four. That looks like a false positive." |
+| 0:59 | Box turns orange: DROPPED BY MONITOR | "So it throws away a real car." |
+| **Car C** | | |
+| 1:02 | Cut to frame 007012; points vanish 283 → 111 while s slides +0.33 → −0.60 | "It also works the other way. Car C is twenty-three metres away." |
+| 1:07 | Gauge stays in the real-car range; ≈ 200 points expected | "Far cars are expected to be sparse, so its points still look normal." |
+| 1:12 | RESCUED BY MONITOR; confidence 0.57 | "Confidence alone would drop it. The monitor keeps it." |
+| **Across the test set** | | |
+| 1:16 | Camera pulls back; bars 118 lost vs 61 rescued | "Across the test set: a hundred and eighteen real cars lost, sixty-one rescued." |
+| 1:22 | Correct-box average slides 0 → −1.38, next to false positives at −1.98 | "Every sparse car now looks under-supported. Correct boxes slide to minus one point four, right beside the false positives." |
+| **The fix** | | |
+| 1:30 | Third chart appears | "The problem is the definition of normal. It was learned on clean scans only." |
+| 1:36 | Correct-box average returns to +0.01; bars +6.0 → +1.6 → −0.5 pp | "Learn what normal looks like at every density, and most of the damage is gone." |
+| **Takeaway** | | |
+| 1:44 | End card and GitHub link | "A trust signal is only as good as its definition of normal. The code is on GitHub." |
+
+## Sound design (built in)
+
+Soft ambient pad while playing; a noise sweep with the scanning beam; a two-note chime when the boxes
+appear; a "rain" of falling blips each time laser rings drop (0:23, 0:38, 1:04); a falling two-note tone
+on DROPPED (0:54); a rising one on RESCUED (1:11); soft tones as the charts build; a closing chord at 1:43.
+
+## Recording
+
+1. Open the demo, make the window full screen, and click once so the browser allows sound.
+2. Press **H** to hide the controls and cursor, then **Space** to play from the start.
+3. Record the screen with system audio, for example Windows Game Bar (**Win + Alt + R**) or OBS
+   with "Desktop Audio" on. If you narrate yourself, record your microphone as well.
+4. Trim the first and last second and check the length is under 2:00 before uploading.
+5. Set the video link so anyone with it can view.
+
+Numbers on screen come from the locked VoxelNeXt test results; the 1:30 and 1:36 lines are the exploratory
+anchoring check, which the chart labels as exploratory.
