@@ -84,6 +84,8 @@ A post-hoc low-coverage analysis, where ranking differences can appear, is in `a
 - With mixed monitor training as well, VoxelNeXt AURC at 16 lines is 0.6950, against native 0.6967 and LMD-lite mixed-trained 0.6954. So once the monitor sees sparse data, the residual adds little.
 - Re-fitting the clean-anchored monitor with the same script reproduces the registered numbers exactly.
 
+`scripts/render_rejection_examples.py` draws bird's-eye views of correct cars that the clean-anchored monitor drops at 16 lines (`exploratory/examples/`). The regenerated in-box point counts match the recorded ones.
+
 ## Where each stage ran
 
 Detector training ran on the university HPC cluster (logs in `slurm_logs/` and `artifacts/training_logs/`). Candidate collection, monitor fitting and the corrected evaluation ran on an RTX 3060 Ti 8 GB under WSL2.

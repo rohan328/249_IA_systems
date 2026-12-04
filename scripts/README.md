@@ -14,6 +14,7 @@ This folder contains the following documented project inputs, code, or generated
 | `gpu_smoke.py` | Execute real CUDA geometry kernels and both registered detectors before a full run. |
 | `package_project.py` | Build the complete documented project archive with deterministic ZIP entries and SHA-256 inventory. |
 | `prepare_detector_data.py` | Build ONLY detector-training KITTI infos and the ground-truth augmentation database. |
+| `render_rejection_examples.py` | Render bird's-eye views of correct cars that the clean-anchored monitor drops at 16 lines. |
 | `register_checkpoint.py` | Register a checkpoint with an explicit, auditable training-data provenance assertion. |
 | `run_demo.py` | One-command CPU validation from an unpacked project without editable installation. |
 | `run_real.py` | Run every real-data stage for both registered detectors from one configuration JSON. |
